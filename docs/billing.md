@@ -1,35 +1,30 @@
 # Waybi Plus billing
 
-Flutter is the primary product. The iOS subscription flow uses Apple's StoreKit 2 through `in_app_purchase`. Stripe backend APIs are retained for a future website channel; the iOS app does not open Stripe Checkout or link to website purchases. This change adds no website purchase UI, keeping the website's App Store acquisition direction.
+Waybi Plus on iOS is a **one-time unlock with a 7-day free trial**, not a subscription. Flutter uses Apple's StoreKit 2 through `in_app_purchase` (`apps/mobile/lib/data/unlock_store.dart`). The purchase is verified and restored on the device; no Waybi server or account is involved, so buyers keep Plus even if the Waybi backend is unavailable. Stripe backend APIs are retained for a future website channel; the iOS app does not open Stripe Checkout or link to website purchases.
 
-The code is ready for configuration. App Store Connect products and merchant credentials have not been provisioned. Both providers report `ready: false` until their required server configuration exists; the UI shows planned prices and disables payment.
+App Store Connect products have not been provisioned yet. Until they exist, the Plus page shows the fallback price NZ$19.99 with a disabled "Unlock coming soon" button.
 
 ## Apple setup
 
-Create the Waybi application with bundle ID `co.waybi.ios`. Create one auto-renewable subscription group containing two products at the same service level:
+Bundle ID `co.waybi.ios`. Create two **non-consumable** in-app purchases (no subscription group):
 
-| Product ID | Duration | Planned New Zealand price |
-| --- | --- | --- |
-| `co.waybi.ios.plus.monthly` | 1 month | NZ$4.99 |
-| `co.waybi.ios.plus.annual` | 1 year | NZ$39.99 |
+| Product ID | Reference name | Price (NZ) | Purpose |
+| --- | --- | --- | --- |
+| `co.waybi.ios.unlock` | Waybi Plus | NZ$19.99 | Unlocks Plus for good |
+| `co.waybi.ios.unlock.trial7` | 7-day Trial | NZ$0.00 (free) | Starts the free trial |
 
-Set each product's localization, availability, price and review information in App Store Connect. Complete the applicable paid-app agreements and merchant details there. Live native prices come from StoreKit, including the current storefront currency; the application does not charge its fallback display prices.
+The free trial follows App Review guideline 3.1.1 for apps without subscriptions: a NZ$0 non-consumable whose name states the trial length ("7-day Trial"). Before the trial starts, the Plus page states its duration, the features that lock when it ends, and the NZ$19.99 one-time price, and says the trial costs nothing and does not renew. Give both products localized display names and descriptions (English and Simplified Chinese), a review screenshot of the Plus page, and complete the Paid Apps agreement, tax and banking details.
 
-Generate an **In-App Purchase** key in App Store Connect → Users and Access → Integrations → In-App Purchase. Configure these as Cloudflare Worker secrets; do not commit keys, put them in Flutter dart-defines, or send them in chat:
+How the entitlement works:
 
-| Secret | Value |
-| --- | --- |
-| `APPLE_IAP_ISSUER_ID` | Key issuer ID |
-| `APPLE_IAP_KEY_ID` | Key ID |
-| `APPLE_IAP_PRIVATE_KEY` | Entire downloaded `.p8` PEM, preserving newlines |
+- **Purchase:** StoreKit 2 only reports transactions whose signatures Apple verified on the device. A verified `co.waybi.ios.unlock` transaction unlocks Plus; the trial product records its purchase date as the trial start.
+- **Trial:** active for 7 days from the trial transaction's purchase date. A restore on a new install brings back the original date, so the trial cannot be repeated. The latest time the app has seen is kept, so setting the device clock back does not extend the trial.
+- **Restore:** the Plus page's **Restore purchases** reads `Transaction.currentEntitlements` (no Apple ID prompt on StoreKit 2). The app also does this quietly at launch.
+- **Offline:** the unlock and trial start are cached in shared preferences; Plus keeps working without a network or the Waybi server.
+- **Server Plus accounts:** an account whose server plan is `plus` (manual grants, App Review demo account) also counts as unlocked and keeps Route Watch / Smart Commute, which need the server and are not sold with the one-time unlock.
+- **Known limit:** a refunded purchase is not re-locked on devices that already cached the unlock; StoreKit 2 drops it from current entitlements on new installs.
 
-Optional Worker variables `APPLE_IAP_PRODUCT_MONTHLY` and `APPLE_IAP_PRODUCT_ANNUAL` override product IDs. `APPLE_IAP_ENVIRONMENT=Sandbox` pins a test deployment to Apple's sandbox. The default uses production first and retries sandbox only for Apple's `4040010` transaction-not-found response, supporting TestFlight and App Review. Authentication, network and server failures do not trigger fallback.
-
-The app signs in to a Waybi account before purchasing and supplies its UUID as StoreKit's `appAccountToken`. The server accepts only a transaction ID, queries authenticated Apple API endpoints and validates the app, product, environment and matching account. It obtains the latest subscription status before storing access. Client receipts, client expiration dates and a successful payment-sheet dismissal never grant Plus. An original subscription cannot be moved to another Waybi account. Restore requires the original Waybi account and Apple account.
-
-Only server-verified transactions are finished in StoreKit. Failed verification leaves transactions retryable. The listener is owned by the app root so leaving the Plus page does not drop pending purchases; account restoration retries queued transactions. Restore waits for verification before reporting completion. Valid expired history can be finished without enabling Plus.
-
-Known subscriptions are refreshed on account fetch and by the existing 15-minute scheduled Worker. Cancellation retains access until expiration; expiry and revocation remove Apple access while preserving another active Stripe subscription or manual entitlement. There is currently no Apple Server Notifications receiver; do not configure an unsigned notification endpoint. Refresh requests use fixed Apple HTTPS hosts and authenticated responses, rather than decoding untrusted client JWS payloads.
+The older server-side Apple subscription verification (`/api/billing/apple/*`, `APPLE_IAP_*` secrets, migration `0010_apple_billing.sql`) is no longer used by the iOS app. It is left in place for existing records and can be removed separately.
 
 ## Stripe setup (website channel)
 
@@ -68,10 +63,10 @@ flutter analyze
 flutter test
 ```
 
-`flutter run -d web-server --target tool/plus_preview.dart` renders the actual Flutter Plus and Trips widgets with clearly labeled sample data for visual checks. It cannot process purchases. Test doubles exercise delayed/rejected server verification, canceled purchases, expired restores, ownership checks, renewal/refund state and preservation of other entitlements; these checks are not a real Apple or Stripe payment test.
+`flutter run -d web-server --target tool/plus_preview.dart` renders the actual Flutter Plus and Trips widgets with clearly labeled sample data for visual checks. It cannot process purchases. `test/unlock_store_test.dart` and `test/plus_page_test.dart` use a StoreKit double to cover the trial window, restored trial dates, clock rollback, purchase, restore, cancellation, offline use and legacy server Plus; these checks are not a real Apple payment test.
 
-After products and secrets are configured, validate on a signed iPhone/TestFlight build with Apple's sandbox: localized products, a new monthly/yearly purchase, cancellation, restoration after app restart, a different Waybi account's rejection, expiration/refund, subscription management and account synchronization. Test Stripe separately with test Checkout and signed webhook retries before enabling live mode.
+After the two products exist, validate on a signed iPhone/TestFlight build with an Apple sandbox tester: the localized NZ$19.99 price, starting the trial (no charge), the trial status (sandbox does not shorten a trial built on a non-consumable, so check the days-left count rather than waiting a week), buying the unlock, cancelling the payment sheet, deleting and reinstalling then **Restore purchases**, and using Plus in flight mode. Test Stripe separately with test Checkout and signed webhook retries before enabling live mode.
 
-Before App Store submission, set the application's privacy-policy URL and subscription metadata in App Store Connect. The native page links Apple's standard EULA and the localized public privacy, terms and support pages at `https://waybi.co/privacy/`, `/terms/` and `/support/` (with `/zh/` equivalents). This change does not submit the application or configure merchant accounts.
+Before App Store submission, set the application's privacy-policy URL and in-app purchase metadata in App Store Connect. The native page links Apple's standard EULA and the localized public privacy, terms and support pages at `https://waybi.co/privacy/`, `/terms/` and `/support/` (with `/zh/` equivalents). This change does not submit the application or configure merchant accounts.
 
 References: [Flutter in_app_purchase](https://pub.dev/packages/in_app_purchase), [Apple App Store Server API](https://developer.apple.com/documentation/appstoreserverapi), [Apple In-App Purchase key setup](https://github.com/apple/app-store-server-library-node#obtaining-an-in-app-purchase-key-from-app-store-connect), [Stripe webhooks](https://docs.stripe.com/webhooks).

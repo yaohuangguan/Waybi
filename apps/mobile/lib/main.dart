@@ -17,7 +17,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'data/account_repository.dart';
 import 'data/friends_backup_service.dart';
 import 'data/brand_migration.dart';
-import 'data/app_store_billing.dart';
+import 'data/unlock_store.dart';
 import 'data/explore_repository.dart';
 import 'data/place_details_repository.dart';
 import 'data/parking_repository.dart';
@@ -79,6 +79,7 @@ import 'widgets/full_screen_search.dart';
 import 'widgets/companion_search_prompt.dart';
 import 'widgets/place_details_content.dart';
 import 'widgets/profile_page.dart';
+import 'widgets/plus_page.dart';
 import 'widgets/map_layer_sheet.dart';
 import 'widgets/splash_gate.dart';
 import 'widgets/route_preview_sheet.dart';
@@ -230,6 +231,7 @@ class MapHomePage extends StatefulWidget {
     super.key,
     this.themeMode = ThemeMode.system,
     this.driveEngine,
+    this.unlock,
     this.onThemeModeChanged,
     this.onAppLanguageChanged,
   });
@@ -238,6 +240,9 @@ class MapHomePage extends StatefulWidget {
 
   /// Optional data adapters for embedding and tests; this page owns the engine's lifetime.
   final DriveEngine? driveEngine;
+
+  /// One-time Plus unlock; this page owns its lifetime.
+  final WaybiUnlock? unlock;
   final ValueChanged<ThemeMode>? onThemeModeChanged;
   final ValueChanged<String>? onAppLanguageChanged;
 
@@ -257,7 +262,7 @@ class _MapHomePageState extends State<MapHomePage> with WidgetsBindingObserver {
   late final IndependentNavigationEngine _independentNavigation;
   final AccountRepository _account = AccountRepository();
   late final _friendsBackup = FriendsBackupService(_account);
-  late final _plusBilling = AppStoreBillingGateway(_account);
+  late final WaybiUnlock _unlock = widget.unlock ?? WaybiUnlock();
   final CustomVoiceController _customVoice = CustomVoiceController(
     rootDirectory: getApplicationDocumentsDirectory,
   );
@@ -523,7 +528,8 @@ class _MapHomePageState extends State<MapHomePage> with WidgetsBindingObserver {
     _driveEngine.customVoice = _customVoice;
     _syncCustomVoiceEntitlement();
     unawaited(_customVoice.load());
-    _plusBilling.initialize();
+    _unlock.addListener(_onUnlockChanged);
+    unawaited(_unlock.initialize());
     unawaited(_account.restore().then((_) => _friendsBackup.start()));
     unawaited(_driveEngine.loadCameras());
     unawaited(_driveEngine.loadTransitLanes());
@@ -830,13 +836,30 @@ class _MapHomePageState extends State<MapHomePage> with WidgetsBindingObserver {
     );
   }
 
-  /// Custom voice is Plus-only: a lapsed or signed-out account immediately
-  /// falls back to the standard voice (recordings stay on the device).
-  void _syncCustomVoiceEntitlement() => _customVoice.setPlus(
-    _account.signedIn && _account.profile?.isPlus == true,
-  );
+  /// On-device Plus features follow the one-time unlock (or its trial). When
+  /// the trial ends, custom voice falls back to the standard voice (recordings
+  /// stay on the device) and camera/bus-lane alerts go quiet.
+  bool get _unlocked => _unlock.unlocked;
+
+  void _syncCustomVoiceEntitlement() {
+    _customVoice.setPlus(_unlocked);
+    _driveEngine.alertsUnlocked = _unlocked;
+  }
+
+  void _onUnlockChanged() {
+    _syncCustomVoiceEntitlement();
+    if (!_unlocked && _offlineCorridorReady && mounted) {
+      _offlineCorridorReady = false;
+    }
+    if (mounted) setState(() {});
+  }
+
+  /// Smart Commute and Route Watch need the Waybi server, so they stay with
+  /// server-side Plus accounts and are not part of the one-time unlock.
+  bool get _serverPlus => _account.signedIn && _account.profile?.isPlus == true;
 
   void _onAccountChanged() {
+    _unlock.setLegacyPlus(_serverPlus);
     _syncCustomVoiceEntitlement();
     if (mounted) setState(() {});
     if (_settingsLoaded && _account.signedIn && _account.profile != null) {
@@ -844,7 +867,7 @@ class _MapHomePageState extends State<MapHomePage> with WidgetsBindingObserver {
     } else if (_settingsLoaded && !_account.signedIn) {
       unawaited(_restoreGuestQuickLocations());
     }
-    if (_account.profile?.isPlus == true && _account.signedIn) {
+    if (_serverPlus) {
       unawaited(_deliverRouteWatchAlerts());
     }
   }
@@ -1072,7 +1095,7 @@ class _MapHomePageState extends State<MapHomePage> with WidgetsBindingObserver {
   void _updateArrivalExperience() {
     final remaining = _navigationRemainingMeters;
     final eligible =
-        _account.profile?.isPlus == true &&
+        _unlocked &&
         _guidanceRunning &&
         _selectedMode == WaybiTravelMode.drive &&
         remaining != null;
@@ -1090,7 +1113,7 @@ class _MapHomePageState extends State<MapHomePage> with WidgetsBindingObserver {
   }
 
   Future<void> _prefetchArrivalExperience() async {
-    if (_account.profile?.isPlus != true) return;
+    if (!_unlocked) return;
     final destination = _activeDestinationPlace;
     if (destination == null || _arrivalPrefetching) return;
     final request = ++_arrivalRequest;
@@ -1146,7 +1169,7 @@ class _MapHomePageState extends State<MapHomePage> with WidgetsBindingObserver {
   }
 
   Future<void> _cacheNavigationCorridor({bool force = false}) async {
-    if (_account.profile?.isPlus != true) {
+    if (!_unlocked) {
       if (_offlineCorridorReady && mounted) {
         setState(() => _offlineCorridorReady = false);
       }
@@ -1711,7 +1734,8 @@ class _MapHomePageState extends State<MapHomePage> with WidgetsBindingObserver {
     _independentSearch.dispose();
     _independentRoutes.dispose();
     _independentTransitRoutes.dispose();
-    _plusBilling.dispose();
+    _unlock.removeListener(_onUnlockChanged);
+    _unlock.dispose();
     _friendsBackup.dispose();
     _account.dispose();
     _usageTelemetry.dispose();
@@ -2197,7 +2221,7 @@ class _MapHomePageState extends State<MapHomePage> with WidgetsBindingObserver {
   }
 
   Future<void> _refreshSmartCommutes({bool force = false}) async {
-    if (!mounted || _driveEngine.active || _account.profile?.isPlus != true) {
+    if (!mounted || _driveEngine.active || !_serverPlus) {
       if (_smartCommuteRoutes.isNotEmpty && mounted) {
         setState(_smartCommuteRoutes.clear);
       }
@@ -2641,7 +2665,7 @@ class _MapHomePageState extends State<MapHomePage> with WidgetsBindingObserver {
   }
 
   Future<void> _rememberParkedCar(ParkingPlace parking) async {
-    if (_account.profile?.isPlus != true) return;
+    if (!_unlocked) return;
     final parkedAt = DateTime.now();
     final place = parking.toPlaceSummary();
     final prefs = await SharedPreferences.getInstance();
@@ -3194,7 +3218,7 @@ class _MapHomePageState extends State<MapHomePage> with WidgetsBindingObserver {
         builder: (_) => ProfilePage(
           account: _account,
           friendsBackup: _friendsBackup,
-          plusBilling: _plusBilling,
+          unlock: _unlock,
           customVoice: _customVoice,
           voiceEnabled: _voiceEnabled,
           lanesEnabled: _lanesEnabled,
@@ -4277,9 +4301,17 @@ class _MapHomePageState extends State<MapHomePage> with WidgetsBindingObserver {
         transitLaneCount: _driveEngine.transitSnapshot?.lanes.length ?? 0,
         reviewCorridorCount: _driveEngine.transitReviewCorridors.length,
         onChanged: (value) => unawaited(_setMapLayers(value)),
+        alertsLocked: !_unlocked,
+        onUnlock: () => unawaited(_openPlus()),
       ),
     );
   }
+
+  Future<void> _openPlus() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => PlusPage(unlock: _unlock, language: _appLanguage),
+    ),
+  );
 
   Future<void> _deliverRouteWatchAlerts() async {
     if (_checkingRouteWatchAlerts ||
@@ -5010,7 +5042,8 @@ class _MapHomePageState extends State<MapHomePage> with WidgetsBindingObserver {
       routeWatches: routeWatches,
       smartCommuteRoutes: Map<String, RouteOption>.from(_smartCommuteRoutes),
       signedIn: _account.signedIn,
-      isPlus: _account.profile?.isPlus == true,
+      isPlus: _serverPlus,
+      unlocked: _unlocked,
     );
   }
 
@@ -5039,7 +5072,7 @@ class _MapHomePageState extends State<MapHomePage> with WidgetsBindingObserver {
             await _syncPendingAccountJourneys();
           },
         (_) => _refreshQuickCommutes(),
-        if (_account.signedIn && _account.profile?.isPlus == true)
+        if (_serverPlus)
           (publish) async {
             for (final item in await _account.routeWatches()) {
               if (!mounted || _account.sessionToken != session) return;
@@ -6066,8 +6099,7 @@ class _MapHomePageState extends State<MapHomePage> with WidgetsBindingObserver {
               child: PointerInterceptor(
                 child: Column(
                   children: [
-                    if (_account.profile?.isPlus == true &&
-                        _parkedCarPlace != null) ...[
+                    if (_unlocked && _parkedCarPlace != null) ...[
                       Material(
                         color: Theme.of(context).colorScheme.surface,
                         elevation: 5,
@@ -6212,8 +6244,7 @@ class _MapHomePageState extends State<MapHomePage> with WidgetsBindingObserver {
                 onVoiceToggle: _toggleVoice,
                 onLanesToggle: () => _setLanesEnabled(!_lanesEnabled),
                 arrivalPanel: arrivalPanel,
-                offlineReady:
-                    _account.profile?.isPlus == true && _offlineCorridorReady,
+                offlineReady: _unlocked && _offlineCorridorReady,
                 offlineCachedAt: _lastCorridorCacheAt,
               ),
             ),
@@ -6258,7 +6289,7 @@ class _MapHomePageState extends State<MapHomePage> with WidgetsBindingObserver {
                 destinationTitle: _parkingOriginalPlace!.name,
                 parkingTitle: _selectedParking!.name,
                 isChinese: _appLanguage == 'zh',
-                carRemembered: _account.profile?.isPlus == true,
+                carRemembered: _unlocked,
                 onContinue: () => unawaited(_continueOnFoot()),
                 onEnd: () => setState(() {
                   _parkingLegFinished = false;

@@ -31,6 +31,7 @@ TripsSnapshot snapshot(
   smartCommuteRoutes: routes,
   signedIn: true,
   isPlus: true,
+  unlocked: true,
 );
 Future<void> reveal(WidgetTester t, Finder f, {double delta = 200}) async {
   await t.scrollUntilVisible(

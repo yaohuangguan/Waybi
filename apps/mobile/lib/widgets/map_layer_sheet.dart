@@ -15,6 +15,8 @@ class MapLayerSheet extends StatefulWidget {
     this.trafficSegmentCount = 0,
     this.transitLaneCount = 0,
     this.reviewCorridorCount = 0,
+    this.alertsLocked = false,
+    this.onUnlock,
   });
 
   final MapLayerSettings settings;
@@ -25,6 +27,10 @@ class MapLayerSheet extends StatefulWidget {
   final int trafficSegmentCount;
   final int transitLaneCount;
   final int reviewCorridorCount;
+
+  /// Driving alerts are part of the one-time Plus unlock; map visibility is free.
+  final bool alertsLocked;
+  final VoidCallback? onUnlock;
 
   @override
   State<MapLayerSheet> createState() => _MapLayerSheetState();
@@ -402,6 +408,38 @@ class _MapLayerSheetState extends State<MapLayerSheet> {
                             update(current.copyWith(cameras: value)),
                       ),
                     ),
+                    if (widget.alertsLocked)
+                      Container(
+                        key: const ValueKey('layers-alerts-locked'),
+                        margin: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+                        decoration: BoxDecoration(
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.lock_rounded, size: 18),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                _text(
+                                  'Driving alerts are part of Waybi Plus. Cameras stay on the map for free.',
+                                  '驾驶提醒属于 Waybi Plus，摄像头在地图上的显示继续免费。',
+                                ),
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ),
+                            if (widget.onUnlock != null)
+                              TextButton(
+                                onPressed: widget.onUnlock,
+                                child: Text(_text('Unlock', '解锁')),
+                              ),
+                          ],
+                        ),
+                      ),
                     if (widget.mapProvider == MapProvider.independent)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 12),

@@ -60,6 +60,7 @@ void main() {
         ],
         signedIn: true,
         isPlus: true,
+        unlocked: true,
         smartCommuteRoutes: const {'home-work': route},
         routeWatches: const {
           'home-work': RouteWatchItem(
@@ -121,7 +122,7 @@ void main() {
     },
   );
 
-  testWidgets('free user sees Plus locks instead of Smart Commute controls', (
+  testWidgets('free user sees locked trip insights and no Smart Commute', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -166,9 +167,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('智能通勤'), findsOneWidget);
-    expect(find.text('Plus 专属'), findsWidgets);
-    expect(find.textContaining('提前出发建议和后台路线监控'), findsOneWidget);
+    // Smart Commute needs the Waybi server and is not part of the one-time
+    // unlock, so it only appears for server-side Plus accounts.
+    expect(find.text('智能通勤'), findsNothing);
+    expect(find.text('Plus 专属'), findsOneWidget);
     expect(find.text('行程洞察'), findsOneWidget);
     expect(find.textContaining('近 30 天行程趋势'), findsOneWidget);
     expect(find.byType(Switch), findsNothing);

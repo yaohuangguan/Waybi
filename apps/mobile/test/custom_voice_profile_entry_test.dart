@@ -4,33 +4,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:waybi_mobile/data/account_repository.dart';
-import 'package:waybi_mobile/data/plus_billing.dart';
+import 'package:waybi_mobile/data/unlock_store.dart';
 import 'package:waybi_mobile/domain/map_provider.dart';
 import 'package:waybi_mobile/drive/custom_voice.dart';
 import 'package:waybi_mobile/widgets/custom_voice_page.dart';
 import 'package:waybi_mobile/widgets/plus_page.dart';
 import 'package:waybi_mobile/widgets/profile_page.dart';
 
-class _Billing extends PlusBillingGateway {
-  @override
-  Future<PlusOffering> load() async => const PlusOffering(
-    available: false,
-    provider: PlusBillingProvider.apple,
-    plans: [],
-  );
-  @override
-  Future<void> subscribe(PlusPlan plan) async {}
-  @override
-  Future<void> restore() async {}
-  @override
-  Future<void> manage() async {}
-}
-
-Widget _page(AccountRepository account, CustomVoiceController voice) =>
-    MaterialApp(
+Widget _page(
+  AccountRepository account,
+  CustomVoiceController voice,
+  WaybiUnlock unlock,
+) => MaterialApp(
       home: ProfilePage(
         account: account,
-        plusBilling: _Billing(),
+        unlock: unlock,
         customVoice: voice,
         voiceEnabled: true,
         lanesEnabled: true,
@@ -61,14 +49,17 @@ void main() {
   late Directory root;
   late CustomVoiceController voice;
   late AccountRepository account;
+  late WaybiUnlock unlock;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     root = Directory.systemTemp.createTempSync('waybi-voice-entry-');
     voice = CustomVoiceController(rootDirectory: () async => root);
     account = AccountRepository();
+    unlock = WaybiUnlock(supportsStore: false);
   });
   tearDown(() {
+    unlock.dispose();
     voice.dispose();
     account.dispose();
     if (root.existsSync()) root.deleteSync(recursive: true);
@@ -91,7 +82,7 @@ void main() {
   testWidgets('free users get the Plus upsell from the voice entry', (
     tester,
   ) async {
-    await tester.pumpWidget(_page(account, voice));
+    await tester.pumpWidget(_page(account, voice, unlock));
     await reveal(tester);
     expect(find.text('Plus · guidance in your own voice'), findsOneWidget);
     await openEntry(tester);
@@ -101,7 +92,7 @@ void main() {
 
   testWidgets('Plus members open the recording page', (tester) async {
     voice.setPlus(true);
-    await tester.pumpWidget(_page(account, voice));
+    await tester.pumpWidget(_page(account, voice, unlock));
     await reveal(tester);
     expect(find.text('Record phrases in your own voice'), findsOneWidget);
     await openEntry(tester);

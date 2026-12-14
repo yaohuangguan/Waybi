@@ -35,7 +35,7 @@
     "Actual distribution-build screenshots and device coverage",
     "App Privacy answers and age-rating questionnaire",
     "Export compliance based on the final binary",
-    "Owner decision on free-only launch or verified Plus subscriptions",
+    "Create the Waybi Plus non-consumables: co.waybi.ios.unlock (NZ$19.99) and co.waybi.ios.unlock.trial7 (NZ$0, 7-day Trial); see docs/billing.md",
     "Highest existing App Store Connect build number before upload",
     "Distribution signing, Apple sign-in setup and TestFlight review"
   ]

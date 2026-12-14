@@ -70,7 +70,11 @@ void main() {
     (t, h) async {
       await h.boot(
         signedIn: true,
-        preferences: {'waybi.notifications.safety_cameras': true},
+        preferences: {
+          'waybi.notifications.safety_cameras': true,
+          // Camera alerts are part of the one-time Plus unlock.
+          'waybi.unlock.owned.v1': true,
+        },
       );
       await begin(t, h);
       await moveAndEnd(t, h);
@@ -92,6 +96,19 @@ void main() {
       expect(h.calls.any((c) => c.method == 'show'), isTrue);
     },
   );
+  flow('without Plus the same drive records the journey but sends no camera alert', (
+    t,
+    h,
+  ) async {
+    await h.boot(
+      signedIn: true,
+      preferences: {'waybi.notifications.safety_cameras': true},
+    );
+    await begin(t, h);
+    await moveAndEnd(t, h);
+    expect(h.recordedJourneys, hasLength(1));
+    expect(h.calls.any((c) => c.method == 'show'), isFalse);
+  });
   flow('guest journeys persist actual movement for later account import', (
     t,
     h,

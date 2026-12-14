@@ -160,6 +160,7 @@ class DriveEngine extends ChangeNotifier {
   void _updateTransitLane(DateTime now) {
     final progress = routeProgress, route = _route;
     if (!active ||
+        !_alertsUnlocked ||
         route == null ||
         route.mode != WaybiTravelMode.drive ||
         progress == null ||
@@ -350,6 +351,28 @@ class DriveEngine extends ChangeNotifier {
   }
 
   bool Function(SafetyCamera) _cameraAlertFilter = (_) => true;
+  bool _alertsUnlocked = true;
+
+  /// Camera approach alerts (including average-speed and bus-lane cameras)
+  /// and bus-lane warnings are part of the one-time Plus unlock. When locked,
+  /// cameras stay on the map and in route summaries, but nothing is announced.
+  bool get alertsUnlocked => _alertsUnlocked;
+  set alertsUnlocked(bool value) {
+    if (_alertsUnlocked == value) return;
+    _alertsUnlocked = value;
+    if (!value) {
+      _cameraLifecycle.reset();
+      cameraAlertState = const CameraAlertState.idle();
+      upcomingCamera = null;
+      upcomingCameraDistanceMeters = null;
+      passedCamera = null;
+      upcomingTransitLane = null;
+      upcomingRoadEvents = upcomingRoadEvents
+          .where((event) => event.type != RoadEventType.safetyCamera)
+          .toList(growable: false);
+    }
+    notifyListeners();
+  }
 
   void setCameraAlertFilter(bool Function(SafetyCamera) filter) {
     _cameraAlertFilter = filter;
@@ -991,13 +1014,20 @@ class DriveEngine extends ChangeNotifier {
         driver: GeoPoint(current.latitude, current.longitude),
         events: route == null
             ? roadEvents
+                  .where(
+                    (event) =>
+                        _alertsUnlocked ||
+                        event.type != RoadEventType.safetyCamera,
+                  )
+                  .toList(growable: false)
             : roadEvents
                   .where(
                     (event) =>
                         event.type != RoadEventType.safetyCamera ||
-                        _highConfidenceCameraIds.contains(
-                          event.source.sourceId,
-                        ),
+                        (_alertsUnlocked &&
+                            _highConfidenceCameraIds.contains(
+                              event.source.sourceId,
+                            )),
                   )
                   .followedBy(_routeRoadEvents)
                   .toList(growable: false),
@@ -1009,6 +1039,8 @@ class DriveEngine extends ChangeNotifier {
       _lastRoadEventEvaluationLocation = current;
     }
 
+    // Locked: keep cameras on the map, but never announce an approach.
+    if (!_alertsUnlocked) match = null;
     cameraAlertState = _cameraLifecycle.update(match, DateTime.now());
     if (cameraAlertState.phase == CameraAlertPhase.approaching) {
       upcomingCamera = match?.camera;

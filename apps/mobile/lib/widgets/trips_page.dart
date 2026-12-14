@@ -116,6 +116,7 @@ class TripsSnapshot {
     this.smartCommuteRoutes = const {},
     this.signedIn = false,
     this.isPlus = false,
+    this.unlocked = false,
     this.guestDistanceMeters = 0,
     this.guestTripCount = 0,
     this.guestDurationSeconds = 0,
@@ -131,7 +132,14 @@ class TripsSnapshot {
   final Map<String, RouteWatchItem> routeWatches;
   final Map<String, RouteOption> smartCommuteRoutes;
   final bool signedIn;
+
+  /// Server-side Plus account (legacy grants). Smart Commute and Route Watch
+  /// need the Waybi server, so they are not part of the one-time unlock and
+  /// only appear for these accounts.
   final bool isPlus;
+
+  /// One-time Plus unlock or active trial (on-device features).
+  final bool unlocked;
   final int guestDistanceMeters;
   final int guestTripCount;
   final int guestDurationSeconds;
@@ -787,7 +795,7 @@ class _TripsPageState extends State<TripsPage> {
 
   Widget _tripIntelligenceCard(TripsSnapshot snapshot) {
     final scheme = Theme.of(context).colorScheme;
-    if (!snapshot.isPlus) {
+    if (!snapshot.unlocked) {
       return _EmptyCard(
         icon: Icons.insights_rounded,
         text: _text(
@@ -1198,58 +1206,50 @@ class _TripsPageState extends State<TripsPage> {
                   style: TextStyle(color: scheme.error, fontSize: 12),
                 ),
               ],
-              const SizedBox(height: 24),
-              _SectionTitle(
-                title: _text('Smart Commute', '智能通勤'),
-                subtitle: snapshot?.isPlus == true
-                    ? 'Plus'
-                    : _text('Plus locked', 'Plus 专属'),
-              ),
-              const SizedBox(height: 5),
-              Text(
-                _text(
-                  'Waybi compares today’s live Home ↔ Work time with your saved baseline and keeps watching official NZTA road disruptions in the background.',
-                  'Waybi 会把今天家 ↔ 公司的实时通勤与平时基准对比，并持续后台监控 NZTA 官方道路异常。',
+              if (snapshot?.isPlus == true) ...[
+                const SizedBox(height: 24),
+                _SectionTitle(
+                  title: _text('Smart Commute', '智能通勤'),
+                  subtitle: 'Plus',
                 ),
-                style: TextStyle(
-                  color: scheme.onSurfaceVariant,
-                  fontSize: 11.5,
-                  height: 1.35,
+                const SizedBox(height: 5),
+                Text(
+                  _text(
+                    'Waybi compares today’s live Home ↔ Work time with your saved baseline and keeps watching official NZTA road disruptions in the background.',
+                    'Waybi 会把今天家 ↔ 公司的实时通勤与平时基准对比，并持续后台监控 NZTA 官方道路异常。',
+                  ),
+                  style: TextStyle(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 11.5,
+                    height: 1.35,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 11),
-              if (!(snapshot?.isPlus ?? false))
-                _EmptyCard(
-                  icon: Icons.workspace_premium_rounded,
-                  text: _text(
-                    'Plus unlocks live commute-vs-usual timing, leave-earlier advice and background Route Watch.',
-                    'Plus 可解锁“当前 vs 平时”通勤对比、提前出发建议和后台路线监控。',
-                  ),
-                )
-              else if (!(snapshot?.signedIn ?? false))
-                _EmptyCard(
-                  icon: Icons.lock_outline_rounded,
-                  text: _text(
-                    'Sign in from My Waybi to save Smart Commute to your account.',
-                    '请先在“我的 Waybi”登录，再把智能通勤保存到账号。',
-                  ),
-                )
-              else if (!(snapshot!.quickPlaces.containsKey('Home') &&
-                  snapshot.quickPlaces.containsKey('Work')))
-                _commuteSetup(snapshot)
-              else ...[
-                for (final label in const ['home-work', 'work-home'])
-                  _routeWatchTile(
-                    context,
-                    label,
-                    snapshot.routeWatches[label],
-                    currentRoute: snapshot.smartCommuteRoutes[label],
-                  ),
+                const SizedBox(height: 11),
+                if (!(snapshot?.signedIn ?? false))
+                  _EmptyCard(
+                    icon: Icons.lock_outline_rounded,
+                    text: _text(
+                      'Sign in from My Waybi to save Smart Commute to your account.',
+                      '请先在“我的 Waybi”登录，再把智能通勤保存到账号。',
+                    ),
+                  )
+                else if (!(snapshot!.quickPlaces.containsKey('Home') &&
+                    snapshot.quickPlaces.containsKey('Work')))
+                  _commuteSetup(snapshot)
+                else ...[
+                  for (final label in const ['home-work', 'work-home'])
+                    _routeWatchTile(
+                      context,
+                      label,
+                      snapshot.routeWatches[label],
+                      currentRoute: snapshot.smartCommuteRoutes[label],
+                    ),
+                ],
               ],
               const SizedBox(height: 24),
               _SectionTitle(
                 title: _text('Trip Intelligence', '行程洞察'),
-                subtitle: snapshot?.isPlus == true
+                subtitle: snapshot?.unlocked == true
                     ? 'Plus · 30 days'
                     : _text('Plus locked', 'Plus 专属'),
               ),

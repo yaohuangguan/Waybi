@@ -1,69 +1,42 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../data/account_repository.dart';
-import 'account_sign_in.dart';
-import '../data/plus_billing.dart';
+import '../data/unlock_store.dart';
 import 'waybi_bird.dart';
 
-/// Native Plus discovery and subscription flow, shared by account and upsell entries.
+/// Waybi Plus: a one-time unlock with a 7-day free trial. No subscription and
+/// no Waybi account are needed; the App Store purchase lives on the Apple ID.
 class PlusPage extends StatefulWidget {
-  const PlusPage({
-    super.key,
-    required this.account,
-    required this.language,
-    required this.billing,
-    this.voiceEnabled = true,
-    this.onSignIn,
-  });
-  final AccountRepository account;
+  const PlusPage({super.key, required this.unlock, required this.language});
+  final WaybiUnlock unlock;
   final String language;
-  final PlusBillingGateway billing;
-  final bool voiceEnabled;
-  final VoidCallback? onSignIn;
   @override
   State<PlusPage> createState() => _PlusPageState();
 }
 
-class _PlusPageState extends State<PlusPage> with WidgetsBindingObserver {
-  PlusOffering? _offering;
-  String? _selected;
+class _PlusPageState extends State<PlusPage> {
+  UnlockOffer? _offer;
   bool _loading = true, _busy = false;
   String? _notice;
   bool _error = false;
   String t(String en, String zh) => widget.language == 'zh' ? zh : en;
-  bool get isPlus => widget.account.profile?.isPlus == true;
+  WaybiUnlock get unlock => widget.unlock;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    widget.account.addListener(_accountChanged);
+    unlock.addListener(_changed);
     _load();
   }
 
-  void _accountChanged() {
+  void _changed() {
     if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    widget.account.removeListener(_accountChanged);
+    unlock.removeListener(_changed);
     super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && !_busy) _refreshMembership();
-  }
-
-  Future<void> _refreshMembership() async {
-    try {
-      await widget.account.refresh();
-    } catch (_) {
-      /* retain last known state */
-    }
   }
 
   Future<void> _load() async {
@@ -73,24 +46,16 @@ class _PlusPageState extends State<PlusPage> with WidgetsBindingObserver {
       _error = false;
     });
     try {
-      final offering = await widget.billing.load();
-      if (!mounted) return;
-      setState(() {
-        _offering = offering;
-        if (!offering.plans.any((p) => p.id == _selected)) {
-          _selected =
-              offering.plans.where((p) => p.annual).firstOrNull?.id ??
-              offering.plans.firstOrNull?.id;
-        }
-      });
+      final offer = await unlock.loadOffer();
+      if (mounted) setState(() => _offer = offer);
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _offering = null;
+        _offer = null;
         _error = true;
         _notice = t(
-          'Could not load plans. Your map is ready to use; try again when connected.',
-          '暂时无法加载订阅方案。地图仍可使用，网络恢复后可重试。',
+          'Could not reach the App Store. Your map is ready to use; try again when connected.',
+          '暂时无法连接 App Store。地图仍可使用，网络恢复后可重试。',
         );
       });
     } finally {
@@ -98,10 +63,7 @@ class _PlusPageState extends State<PlusPage> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _action(
-    Future<void> Function() action, {
-    bool restoring = false,
-  }) async {
+  Future<void> _action(Future<String> Function() action) async {
     if (_busy) return;
     setState(() {
       _busy = true;
@@ -109,28 +71,14 @@ class _PlusPageState extends State<PlusPage> with WidgetsBindingObserver {
       _error = false;
     });
     try {
-      await action();
-      await widget.account.refresh();
-      if (!mounted) return;
-      setState(
-        () => _notice = isPlus
-            ? t('You’re all set. Plus is active.', '准备好了，Plus 已启用。')
-            : restoring
-            ? t(
-                'Restore completed. No active Plus membership was found for this account.',
-                '恢复已完成，此账户暂未找到有效的 Plus 订阅。',
-              )
-            : t(
-                'Complete the payment, then return here to refresh your membership.',
-                '完成付款后返回这里，即可刷新会员权益。',
-              ),
-      );
-    } on PlusPurchaseCancelled {
+      final notice = await action();
+      if (mounted) setState(() => _notice = notice);
+    } on UnlockPurchaseCancelled {
       if (mounted) {
         setState(
           () => _notice = t(
-            'Purchase cancelled. Your current plan is unchanged.',
-            '已取消购买，当前权益不变。',
+            'Purchase cancelled. Nothing was charged.',
+            '已取消购买，没有产生任何费用。',
           ),
         );
       }
@@ -139,8 +87,8 @@ class _PlusPageState extends State<PlusPage> with WidgetsBindingObserver {
       setState(() {
         _error = true;
         _notice = t(
-          'Could not complete this step. Please try again; an unverified payment will not unlock Plus.',
-          '暂时无法完成，请重试。付款确认成功后才会开通 Plus。',
+          'Could not complete this step. Please try again; you are only charged once the App Store confirms.',
+          '暂时无法完成，请重试。只有 App Store 确认后才会扣款。',
         );
       });
     } finally {
@@ -148,18 +96,33 @@ class _PlusPageState extends State<PlusPage> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _signIn() async {
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (_) => _PlusSignIn(
-        account: widget.account,
-        language: widget.language,
-        voiceEnabled: widget.voiceEnabled,
-      ),
+  Future<String> _startTrial() async {
+    await unlock.startTrial();
+    await _load();
+    return t(
+      'Your 7-day free trial has started. Enjoy Waybi Plus.',
+      '7 天免费试用已开始，尽情体验 Waybi Plus。',
     );
-    if (mounted && widget.account.signedIn) await _load();
+  }
+
+  Future<String> _buy() async {
+    await unlock.buy();
+    await _load();
+    return t(
+      'Thank you! Waybi Plus is unlocked and yours to keep.',
+      '谢谢支持！Waybi Plus 已解锁，一次购买，永久拥有。',
+    );
+  }
+
+  Future<String> _restore() async {
+    final owned = await unlock.restore();
+    await _load();
+    return owned
+        ? t('Purchase restored. Waybi Plus is unlocked.', '已恢复购买，Waybi Plus 已解锁。')
+        : t(
+            'No Waybi Plus purchase was found for this Apple ID.',
+            '此 Apple ID 下未找到 Waybi Plus 购买记录。',
+          );
   }
 
   Future<void> _openDocument(String url) async {
@@ -171,7 +134,7 @@ class _PlusPageState extends State<PlusPage> with WidgetsBindingObserver {
         return;
       }
     } catch (_) {
-      // Keep the subscription page usable if the browser cannot be opened.
+      // Keep the page usable if the browser cannot be opened.
     }
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -184,29 +147,23 @@ class _PlusPageState extends State<PlusPage> with WidgetsBindingObserver {
     }
   }
 
+  /// Everything listed here runs on the device, so it keeps working without
+  /// the Waybi server.
   List<(IconData, String, String)> get _features => [
     (
-      Icons.radar_rounded,
-      t('Smart Commute', '智能通勤'),
+      Icons.photo_camera_front_rounded,
+      t('Camera alerts', '摄像头提醒'),
       t(
-        'Compare today with your usual Home ↔ Work journey. Route Watch checks official disruptions before you leave.',
-        '对比今天与平时的家 ↔ 公司通勤，出发前主动了解官方道路异常。',
+        'Spoken and on-screen alerts before spot-speed, red-light, average-speed and bus-lane cameras on your route.',
+        '路线上的定点测速、闯红灯、区间测速和公交车道摄像头，提前语音和屏幕提醒。',
       ),
     ),
     (
-      Icons.flag_circle_rounded,
-      t('Arrival Assistant', '到达辅助'),
+      Icons.directions_bus_filled_rounded,
+      t('Bus-lane warnings', '公交车道提醒'),
       t(
-        'Keep the destination, parking and final walking leg together for a smoother arrival.',
-        '把目的地、停车和最后一段步行衔接起来，让到达更顺畅。',
-      ),
-    ),
-    (
-      Icons.offline_bolt_rounded,
-      t('Poor-signal cache', '弱网缓存'),
-      t(
-        'Retain useful journey context through a weak signal. Live updates still need a connection.',
-        '信号弱时保留实用行程信息，实时更新仍需要网络。',
+        'A heads-up before an active bus or transit lane on your route, including when a left turn needs it.',
+        '路线前方有生效中的公交/专用车道时提前提醒，左转需要借道时也会提示。',
       ),
     ),
     (
@@ -215,6 +172,22 @@ class _PlusPageState extends State<PlusPage> with WidgetsBindingObserver {
       t(
         'Record your own turn-by-turn phrases. Recordings stay on this device; anything not recorded uses the standard voice.',
         '录下你自己的转弯播报短语，录音只保存在本机；没录的部分继续使用标准语音。',
+      ),
+    ),
+    (
+      Icons.flag_circle_rounded,
+      t('Arrival Assistant', '到达辅助'),
+      t(
+        'Keep the destination, parking and final walking leg together, and remember where you parked.',
+        '把目的地、停车和最后一段步行衔接起来，并记住你的停车位置。',
+      ),
+    ),
+    (
+      Icons.offline_bolt_rounded,
+      t('Poor-signal cache', '弱网缓存'),
+      t(
+        'Retain useful journey context through a weak signal. Live updates still need a connection.',
+        '信号弱时保留实用行程信息，实时更新仍需要网络。',
       ),
     ),
     (
@@ -273,105 +246,53 @@ class _PlusPageState extends State<PlusPage> with WidgetsBindingObserver {
     ),
   );
 
-  Widget _plan(PlusPlan plan) {
-    final chosen = plan.id == _selected;
-    final monthly = _offering?.plans.where((p) => !p.annual).firstOrNull;
-    final saving =
-        plan.annual &&
-            monthly != null &&
-            monthly.currency == plan.currency &&
-            monthly.amount > 0
-        ? ((1 - plan.amount / (monthly.amount * 12)) * 100).round()
-        : 0;
-    final scheme = Theme.of(context).colorScheme;
-    return Semantics(
-      selected: chosen,
-      button: true,
-      child: InkWell(
-        key: ValueKey('plus-plan-${plan.id}'),
-        borderRadius: BorderRadius.circular(18),
-        onTap: _busy ? null : () => setState(() => _selected = plan.id),
-        child: Container(
-          padding: const EdgeInsets.all(17),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            color: chosen
-                ? scheme.primaryContainer.withValues(alpha: .45)
-                : scheme.surface,
-            border: Border.all(
-              color: chosen ? scheme.primary : scheme.outlineVariant,
-              width: chosen ? 2 : 1,
+  String? get _statusLine => switch (unlock.status) {
+    UnlockStatus.owned => t('Plus is unlocked', 'Plus 已解锁'),
+    UnlockStatus.trial =>
+      unlock.trialDaysLeft == 1
+          ? t('Free trial · 1 day left', '免费试用 · 剩 1 天')
+          : t(
+              'Free trial · ${unlock.trialDaysLeft} days left',
+              '免费试用 · 剩 ${unlock.trialDaysLeft} 天',
             ),
+    UnlockStatus.trialEnded => t(
+      'Your free trial has ended',
+      '免费试用已结束',
+    ),
+    UnlockStatus.locked => null,
+  };
+
+  Widget _priceCard(String price) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      key: const ValueKey('plus-price'),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        color: scheme.primaryContainer.withValues(alpha: .45),
+        border: Border.all(color: scheme.primary, width: 2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            t('One-time unlock', '一次性买断'),
+            style: const TextStyle(fontWeight: FontWeight.w700),
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                chosen
-                    ? Icons.radio_button_checked_rounded
-                    : Icons.radio_button_off_rounded,
-                color: scheme.primary,
-                size: 22,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          plan.annual ? t('Yearly', '年付') : t('Monthly', '月付'),
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        if (saving > 0)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xffd0f58a),
-                              borderRadius: BorderRadius.circular(99),
-                            ),
-                            child: Text(
-                              t('Save $saving%', '省 $saving%'),
-                              style: const TextStyle(
-                                fontSize: 10,
-                                color: Color(0xff152510),
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 9),
-                    Text(
-                      '${plan.price} / ${plan.annual ? t('year', '年') : t('month', '月')}',
-                      style: const TextStyle(
-                        fontSize: 23,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      plan.annual
-                          ? t('Charged once per year', '每年扣款一次')
-                          : t('Charged once per month', '每月扣款一次'),
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          const SizedBox(height: 9),
+          Text(
+            price,
+            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700),
           ),
-        ),
+          const SizedBox(height: 5),
+          Text(
+            t(
+              'Pay once. No subscription and no renewals.',
+              '付一次即可，不是订阅，不会自动续费。',
+            ),
+            style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+          ),
+        ],
       ),
     );
   }
@@ -379,37 +300,18 @@ class _PlusPageState extends State<PlusPage> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final plan = _offering?.plans.where((p) => p.id == _selected).firstOrNull;
-    final canManage =
-        _offering?.canManage == true ||
-        (_offering?.provider == PlusBillingProvider.apple &&
-            widget.account.profile?.subscriptionSource == 'apple');
-    final expiry = widget.account.profile?.subscriptionExpiresAt;
-    final canBuy =
-        !_busy &&
-        !_loading &&
-        _offering?.available == true &&
-        plan != null &&
-        widget.account.signedIn &&
-        !isPlus;
+    final owned = unlock.status == UnlockStatus.owned;
+    final offer = _offer;
+    final price = offer?.price ?? unlockFallbackPrice;
+    final storeReady = !_loading && offer?.available == true;
+    final canTrial = storeReady && offer!.trialAvailable && !unlock.trialUsed;
+    final status = _statusLine;
     return Scaffold(
       appBar: AppBar(
         title: const Text(
           'Waybi Plus',
           style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
         ),
-        actions: [
-          IconButton(
-            tooltip: t('Refresh membership', '刷新会员权益'),
-            onPressed: _busy || _loading
-                ? null
-                : () async {
-                    await _refreshMembership();
-                    await _load();
-                  },
-            icon: const Icon(Icons.refresh_rounded),
-          ),
-        ],
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 30),
@@ -426,13 +328,15 @@ class _PlusPageState extends State<PlusPage> with WidgetsBindingObserver {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      t('YOUR LITTLE UPGRADE', '每天出行的小升级'),
-                      style: const TextStyle(
-                        color: Color(0xffd0f58a),
-                        fontSize: 10,
-                        letterSpacing: 1.2,
-                        fontWeight: FontWeight.w700,
+                    Flexible(
+                      child: Text(
+                        t('PAY ONCE · KEEP IT', '一次购买 · 永久拥有'),
+                        style: const TextStyle(
+                          color: Color(0xffd0f58a),
+                          fontSize: 10,
+                          letterSpacing: 1.2,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                     const WaybiBird(size: 74),
@@ -452,8 +356,8 @@ class _PlusPageState extends State<PlusPage> with WidgetsBindingObserver {
                 const SizedBox(height: 13),
                 Text(
                   t(
-                    'Less guesswork before you leave. More help when you arrive. Your Waybi, with a few extra superpowers.',
-                    '出发前少一点猜测，到达时多一点顺畅。你的小小 Waybi，拥有更多贴心本领。',
+                    'Camera and bus-lane alerts, your own navigation voice and a smoother arrival. Try it free for 7 days.',
+                    '摄像头和公交车道提醒、你自己的导航语音、更顺畅的到达体验。可免费试用 7 天。',
                   ),
                   style: const TextStyle(
                     color: Color(0xffc4d3b8),
@@ -461,21 +365,26 @@ class _PlusPageState extends State<PlusPage> with WidgetsBindingObserver {
                     height: 1.6,
                   ),
                 ),
-                if (isPlus) ...[
+                if (status != null) ...[
                   const SizedBox(height: 17),
                   Row(
                     children: [
-                      const Icon(
-                        Icons.verified_rounded,
-                        color: Color(0xffd0f58a),
+                      Icon(
+                        owned || unlock.trialActive
+                            ? Icons.verified_rounded
+                            : Icons.lock_clock_rounded,
+                        color: const Color(0xffd0f58a),
                         size: 20,
                       ),
                       const SizedBox(width: 8),
-                      Text(
-                        t('Plus is active', 'Plus 已启用'),
-                        style: const TextStyle(
-                          color: Color(0xffd0f58a),
-                          fontWeight: FontWeight.w700,
+                      Flexible(
+                        child: Text(
+                          status,
+                          key: const ValueKey('plus-status'),
+                          style: const TextStyle(
+                            color: Color(0xffd0f58a),
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ],
@@ -486,7 +395,7 @@ class _PlusPageState extends State<PlusPage> with WidgetsBindingObserver {
           ),
           const SizedBox(height: 25),
           Text(
-            t('Thoughtful extras, all the way.', '每一步，都有实用的小升级。'),
+            t('What Plus unlocks', 'Plus 解锁的功能'),
             style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 13),
@@ -513,8 +422,8 @@ class _PlusPageState extends State<PlusPage> with WidgetsBindingObserver {
               ),
               subtitle: Text(
                 t(
-                  'Maps · search · navigation · camera updates',
-                  '地图 · 搜索 · 导航 · 摄像头自动更新',
+                  'Maps · search · navigation · cameras on the map',
+                  '地图 · 搜索 · 导航 · 地图上的摄像头',
                 ),
                 style: const TextStyle(fontSize: 11),
               ),
@@ -523,8 +432,8 @@ class _PlusPageState extends State<PlusPage> with WidgetsBindingObserver {
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                   child: Text(
                     t(
-                      'Core navigation, automatic camera reminders, parking discovery and trip history remain available to everyone. Plus adds proactive context and convenience.',
-                      '基础导航、摄像头自动提醒、停车发现和行程记录向所有用户开放。Plus 增加主动提醒与便利体验。',
+                      'Maps, search, turn-by-turn navigation, camera locations and counts on the map and in the Journey Brief, parking discovery and trip history remain available to everyone.',
+                      '地图、搜索、逐向导航、地图和行程简报中的摄像头位置与数量、停车发现和行程记录，向所有用户开放。',
                     ),
                     style: TextStyle(
                       fontSize: 12,
@@ -537,43 +446,39 @@ class _PlusPageState extends State<PlusPage> with WidgetsBindingObserver {
             ),
           ),
           const SizedBox(height: 26),
-          Text(
-            isPlus
-                ? t('Your membership', '你的会员权益')
-                : t('Choose a plan that fits', '选一份适合你的订阅'),
-            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 12),
-          if (widget.account.profile != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: Text(
-                widget.account.profile!.email,
-                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-              ),
-            ),
           if (_loading)
             const LinearProgressIndicator(minHeight: 2)
-          else if (isPlus && expiry != null)
+          else if (owned)
             Text(
-              '${t('Access until', '权益有效至')} ${MaterialLocalizations.of(context).formatMediumDate(expiry.toLocal())}',
-              style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
-            )
-          else if (!isPlus && _offering != null) ...[
-            for (final p in _offering!.plans)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: _plan(p),
-              ),
-            Text(
-              _offering!.available
+              unlock.legacyPlus && !unlock.owned
                   ? t(
-                      'Subscriptions renew automatically. Cancel before renewal; access continues until your paid period ends.',
-                      '订阅自动续订，可在续订前取消。权益保留至已付周期结束。',
+                      'Plus is included with your Waybi account.',
+                      '你的 Waybi 账户已包含 Plus。',
                     )
                   : t(
-                      'Subscriptions are not available on this build yet. You can keep exploring the free map.',
-                      '当前版本暂未开放订阅，你可以继续使用免费地图。',
+                      'Unlocked with a one-time purchase on your Apple ID. Use Restore purchases on a new iPhone.',
+                      '已通过 Apple ID 一次性购买解锁。换新 iPhone 时点“恢复购买”即可。',
+                    ),
+              style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+            )
+          else ...[
+            _priceCard(price),
+            const SizedBox(height: 12),
+            Text(
+              key: const ValueKey('plus-terms'),
+              !storeReady
+                  ? t(
+                      'The unlock is not available on this device yet. You can keep using the free map.',
+                      '当前设备暂未开放解锁，你可以继续使用免费地图。',
+                    )
+                  : canTrial
+                  ? t(
+                      'Try everything above free for 7 days. After 7 days these features lock again unless you unlock Waybi Plus for $price, a one-time purchase. Starting the trial costs nothing and does not renew.',
+                      '以上功能可免费试用 7 天。7 天后这些功能会重新锁定，除非你以 $price 一次性解锁 Waybi Plus。开始试用不收费，也不会自动续费。',
+                    )
+                  : t(
+                      'One payment of $price unlocks everything above on this Apple ID.',
+                      '一次支付 $price，即可在此 Apple ID 下解锁以上全部功能。',
                     ),
               style: TextStyle(
                 fontSize: 11,
@@ -582,26 +487,17 @@ class _PlusPageState extends State<PlusPage> with WidgetsBindingObserver {
               ),
             ),
           ],
-          if (_offering == null && !_loading)
+          if (_offer == null && !_loading)
             TextButton.icon(
               onPressed: _load,
               icon: const Icon(Icons.refresh_rounded),
               label: Text(t('Try again', '重试')),
             ),
-          if (_offering?.canRestore == true)
+          if (unlock.supported && !unlock.owned)
             TextButton(
-              onPressed: _busy
-                  ? null
-                  : !widget.account.signedIn
-                  ? (widget.onSignIn ?? _signIn)
-                  : () => _action(widget.billing.restore, restoring: true),
+              key: const ValueKey('plus-restore'),
+              onPressed: _busy ? null : () => _action(_restore),
               child: Text(t('Restore purchases', '恢复购买')),
-            ),
-          if (isPlus)
-            OutlinedButton.icon(
-              onPressed: _busy ? null : _refreshMembership,
-              icon: const Icon(Icons.sync_rounded),
-              label: Text(t('Refresh account access', '刷新账户权益')),
             ),
           const SizedBox(height: 17),
           Text(
@@ -621,7 +517,7 @@ class _PlusPageState extends State<PlusPage> with WidgetsBindingObserver {
                 onPressed: () => _openDocument(
                   'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/',
                 ),
-                child: Text(t('Subscription terms', '订阅条款')),
+                child: Text(t('Terms of use (EULA)', '使用条款（EULA）')),
               ),
               TextButton(
                 onPressed: () => _openDocument(
@@ -677,87 +573,82 @@ class _PlusPageState extends State<PlusPage> with WidgetsBindingObserver {
                     ),
                   ),
                 ),
-              if (!isPlus && plan != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 9),
-                  child: Text(
-                    '${plan.price} / ${plan.annual ? t('year', '年') : t('month', '月')}',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13,
+              if (owned)
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    key: const ValueKey('plus-done'),
+                    onPressed: () => Navigator.of(
+                      context,
+                    ).popUntil((route) => route.isFirst),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(49),
+                    ),
+                    child: Text(t('Let’s go, Waybi', '回到地图，出发吧')),
+                  ),
+                )
+              else ...[
+                if (canTrial)
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      key: const ValueKey('plus-trial'),
+                      onPressed: _busy ? null : () => _action(_startTrial),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(49),
+                      ),
+                      child: _busy
+                          ? const SizedBox(
+                              width: 19,
+                              height: 19,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Text(t('Start 7-day free trial', '开始 7 天免费试用')),
                     ),
                   ),
-                ),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  key: const ValueKey('plus-subscribe'),
-                  onPressed: _busy || _loading
-                      ? null
-                      : isPlus
-                      ? (canManage
-                            ? () => _action(widget.billing.manage)
-                            : () =>
-                                  Navigator.of(context)
-                                      .popUntil((route) => route.isFirst))
-                      : !widget.account.signedIn
-                      ? (widget.onSignIn ?? _signIn)
-                      : canBuy
-                      ? () => _action(() => widget.billing.subscribe(plan))
-                      : null,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(49),
-                  ),
-                  child: _busy
-                      ? const SizedBox(
-                          width: 19,
-                          height: 19,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+                if (canTrial) const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: canTrial
+                      ? OutlinedButton(
+                          key: const ValueKey('plus-buy'),
+                          onPressed: _busy ? null : () => _action(_buy),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size.fromHeight(45),
+                          ),
+                          child: Text(t('Unlock now · $price', '立即解锁 · $price')),
                         )
-                      : Text(
-                          isPlus
-                              ? (canManage
-                                    ? t('Manage subscription', '管理订阅')
-                                    : t('Let’s go, Waybi', '回到地图，出发吧'))
-                              : !widget.account.signedIn
-                              ? t('Sign in to continue', '登录后继续')
-                              : _offering?.available == true
-                              ? t('Subscribe to Plus', '订阅 Plus')
-                              : t('Subscriptions opening soon', '订阅即将开放'),
+                      : FilledButton(
+                          key: const ValueKey('plus-buy'),
+                          onPressed: _busy || !storeReady
+                              ? null
+                              : () => _action(_buy),
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size.fromHeight(49),
+                          ),
+                          child: _busy
+                              ? const SizedBox(
+                                  width: 19,
+                                  height: 19,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : Text(
+                                  storeReady
+                                      ? t(
+                                          'Unlock Waybi Plus · $price',
+                                          '解锁 Waybi Plus · $price',
+                                        )
+                                      : t('Unlock coming soon', '解锁即将开放'),
+                                ),
                         ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
       ),
     );
   }
-}
-
-class _PlusSignIn extends StatelessWidget {
-  const _PlusSignIn({
-    required this.account,
-    required this.language,
-    required this.voiceEnabled,
-  });
-  final AccountRepository account;
-  final String language;
-  final bool voiceEnabled;
-
-  @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    padding: EdgeInsets.fromLTRB(
-      22,
-      22,
-      22,
-      22 + MediaQuery.viewInsetsOf(context).bottom,
-    ),
-    child: AccountSignIn(
-      account: account,
-      language: language,
-      voiceEnabled: voiceEnabled,
-      onSignedIn: () => Navigator.pop(context),
-    ),
-  );
 }

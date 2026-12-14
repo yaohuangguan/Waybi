@@ -38,31 +38,36 @@ The project ships as both a **Flutter mobile app** and an installable **Vite PWA
 | Accounts | Unified mobile email-code, Google and iOS Apple sign-in; SendPulse with Resend fallback for email codes. See [account setup](docs/account-sign-in.md). |
 | Cost control | Provider usage telemetry and Cost Guard aggregation for Google usage and legacy provider records |
 
-## Free navigation, paid intelligence
+## Free navigation, one-time Plus unlock
 
-Waybi deliberately does **not** put basic navigation behind a paywall.
+Waybi deliberately does **not** put basic navigation behind a paywall, and Plus is **not a subscription**: it is a one-time App Store purchase with a 7-day free trial.
 
 ### Free
 
 - Maps and place search
 - Route planning and turn-by-turn navigation
 - Automatic NZTA safety-camera data updates
-- Camera display and navigation alerts
+- Cameras on the map, plus matched camera counts in the Journey Brief
 - Journey Brief
 - Parking discovery and park-then-walk flow
 - Core Trips and destination history
 
-### Waybi Plus
+### Waybi Plus (one-time unlock)
 
-Plus is for proactive road intelligence and convenience rather than access to the map itself.
+- **Camera alerts** — spoken and on-screen approach alerts for spot-speed, red-light, average-speed and bus-lane cameras on the route
+- **Bus-lane warnings** — heads-up before an active bus/transit lane on the route, including left turns that use one
+- **My navigation voice** — record turn, distance, camera and arrival phrases in your own voice (English and Chinese). Recordings stay on the device; anything not recorded (road names, other distances) uses the standard voice, and guidance falls back to the standard voice if a clip is missing, unplayable or the trial ends
+- **Arrival Assistant**, **remembered parked car**, **poor-signal cache**, **Trip Intelligence** and **manual NZTA camera sync**
 
-- **Route Watch** — persistent Home → Work / Work → Home monitoring
-- **Manual NZTA camera sync** — check for the latest camera dataset immediately instead of waiting for the automatic refresh cycle
-- **My navigation voice** — record turn, distance, camera and arrival phrases in your own voice (English and Chinese). Recordings stay on the device; anything not recorded (road names, other distances) uses the standard voice, and guidance falls back to the standard voice if a clip is missing, unplayable or Plus lapses
+Price: **NZ$19.99**, paid once (`co.waybi.ios.unlock`). The free trial is a NZ$0 non-consumable named "7-day Trial" (`co.waybi.ios.unlock.trial7`); its App Store purchase date starts the trial, so reinstalling or restoring cannot reset it. The app shows Apple's localized price when the store is available.
 
-Automatic camera refresh remains available to everyone.
+Plus is designed so that a purchase does not depend on the Waybi server staying up:
 
-The Flutter account page opens a native Plus discovery and subscription page. iOS uses StoreKit 2, with server verification, restore purchases and App Store subscription management. Planned New Zealand prices remain **NZ$4.99/month** and **NZ$39.99/year**; available products display Apple's localized prices. Purchases stay disabled until App Store products and verification credentials are configured.
+- StoreKit 2 verifies the purchase on the device, and **Restore purchases** reads the current App Store entitlements. No Waybi account is required to buy.
+- The unlock and trial dates are cached on the device, so Plus keeps working offline.
+- Every Plus feature runs on the device. Camera and bus-lane data are small cached snapshots; when the server is unreachable, the last saved data keeps working.
+
+**Route Watch / Smart Commute** needs the Waybi server (a 15-minute Cloudflare cron), so it is **not** part of the one-time unlock. It stays available only to existing server-side Plus accounts (manual grants and the App Review demo account), and those accounts also count as unlocked.
 
 Stripe Checkout and Customer Portal backend APIs are retained for a future website channel. See [billing setup](docs/billing.md) for product IDs, server secrets, migrations and validation steps.
 

@@ -106,19 +106,20 @@ void main() {
     await tester.pumpAndSettle();
     final card = find.byKey(const PageStorageKey('waybi-plus-card'));
     await tester.ensureVisible(card);
-    expect(find.text('了解 Waybi Plus').hitTestable(), findsNothing);
+    expect(find.text('免费试用 Waybi Plus').hitTestable(), findsNothing);
+    expect(find.text('一次性买断 · 可免费试用 7 天'), findsOneWidget);
     await tester.tap(
       find.descendant(of: card, matching: find.text('Waybi Plus')),
     );
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('了解 Waybi Plus'));
-    expect(find.text('了解 Waybi Plus').hitTestable(), findsOneWidget);
+    await tester.ensureVisible(find.text('免费试用 Waybi Plus'));
+    expect(find.text('免费试用 Waybi Plus').hitTestable(), findsOneWidget);
     await tester.ensureVisible(card);
     await tester.tap(
       find.descendant(of: card, matching: find.text('Waybi Plus')),
     );
     await tester.pumpAndSettle();
-    expect(find.text('了解 Waybi Plus').hitTestable(), findsNothing);
+    expect(find.text('免费试用 Waybi Plus').hitTestable(), findsNothing);
     expect(tester.takeException(), isNull);
   });
   testWidgets('Plus user can manually sync NZTA camera data', (tester) async {

@@ -41,11 +41,12 @@ protected features. No credentials belong in this document or source control.
 
 Apple sign-in works in identity-token mode (see `docs/apple-sign-in.md`); the
 optional server key for revocation on deletion is still pending. StoreKit
-products are pending owner account setup. Do not claim they are ready in review
-notes. `.github/workflows/testflight-beta-review.yml` submits a build for external
-testing using the What to Test and review notes in `scripts/asc-beta-review.mjs`. The existing backend has a production-first,
-transaction-not-found-only Sandbox lookup for TestFlight; real Sandbox purchase
-and restoration are still unverified until keys/products are configured.
+products (the NZ$19.99 one-time unlock and the free "7-day Trial"
+non-consumable, see `docs/billing.md`) are pending owner account setup. Do not
+claim they are ready in review notes. `.github/workflows/testflight-beta-review.yml` submits a build for external
+testing using the What to Test and review notes in `scripts/asc-beta-review.mjs`. Purchases are verified on the device by StoreKit 2
+and need no server keys; real Sandbox purchase, trial and restoration are still
+unverified until the products are configured.
 
 ## Screenshot plan
 

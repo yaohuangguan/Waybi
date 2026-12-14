@@ -36,9 +36,10 @@ After rollout, the gateway can point to a restored Waybi deployment while fixes
 are prepared. Removing the compatibility gateway is a separate later operation.
 
 Google iOS OAuth clients and any restricted Google Maps keys must authorize the
-new bundle ID. App Store Connect products should use `co.waybi.ios.plus.monthly`
-and `co.waybi.ios.plus.annual`; they have not yet been created. Apple entitlements
-remain server-verified. Stripe customer/subscription data remains in the same D1.
+new bundle ID. App Store Connect products should be the non-consumables
+`co.waybi.ios.unlock` (NZ$19.99) and `co.waybi.ios.unlock.trial7` (free 7-day
+trial); they have not yet been created. See [billing](billing.md). Stripe
+customer/subscription data remains in the same D1.
 
 ## Waybi Map traffic and discovery
 

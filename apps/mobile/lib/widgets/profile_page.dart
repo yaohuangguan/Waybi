@@ -9,8 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../data/account_repository.dart';
 import '../data/friends_backup_service.dart';
-import '../data/app_store_billing.dart';
-import '../data/plus_billing.dart';
+import '../data/unlock_store.dart';
 import '../drive/custom_voice.dart';
 import 'custom_voice_page.dart';
 import 'plus_page.dart';
@@ -23,7 +22,7 @@ class ProfilePage extends StatefulWidget {
     super.key,
     required this.account,
     this.friendsBackup,
-    this.plusBilling,
+    this.unlock,
     this.customVoice,
     required this.voiceEnabled,
     required this.lanesEnabled,
@@ -58,7 +57,7 @@ class ProfilePage extends StatefulWidget {
 
   final AccountRepository account;
   final FriendsBackupService? friendsBackup;
-  final PlusBillingGateway? plusBilling;
+  final WaybiUnlock? unlock;
   final CustomVoiceController? customVoice;
   final bool voiceEnabled;
   final bool lanesEnabled;
@@ -111,20 +110,35 @@ class _ProfilePageState extends State<ProfilePage> {
   late CameraSnapshot? _cameraSnapshot = widget.cameraSnapshot;
   bool _cameraSyncing = false;
 
+  /// On-device Plus features follow the one-time unlock; server-side Plus
+  /// accounts (legacy grants) also count.
+  bool get _unlocked =>
+      widget.unlock?.unlocked ?? (widget.account.profile?.isPlus == true);
+
+  @override
+  void initState() {
+    super.initState();
+    widget.unlock?.addListener(_unlockChanged);
+  }
+
+  @override
+  void dispose() {
+    widget.unlock?.removeListener(_unlockChanged);
+    super.dispose();
+  }
+
+  void _unlockChanged() {
+    if (mounted) setState(() {});
+  }
+
   Future<void> _openPlus() async {
-    final billing =
-        widget.plusBilling ?? AppStoreBillingGateway(widget.account);
+    final unlock = widget.unlock ?? WaybiUnlock();
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => PlusPage(
-          account: widget.account,
-          voiceEnabled: _voice,
-          language: _appLanguage,
-          billing: billing,
-        ),
+        builder: (_) => PlusPage(unlock: unlock, language: _appLanguage),
       ),
     );
-    if (widget.plusBilling == null) billing.dispose();
+    if (widget.unlock == null) unlock.dispose();
     if (mounted) setState(() {});
   }
 
@@ -273,8 +287,7 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _syncCameraData({bool requestUpstream = true}) async {
-    if (_cameraSyncing ||
-        (requestUpstream && widget.account.profile?.isPlus != true)) {
+    if (_cameraSyncing || (requestUpstream && !_unlocked)) {
       return;
     }
     setState(() => _cameraSyncing = true);
@@ -495,7 +508,7 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget _cameraDataCard(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final snapshot = _cameraSnapshot;
-    final isPlus = widget.account.profile?.isPlus == true;
+    final isPlus = _unlocked;
     final status = snapshot?.syncStatus ?? 'unknown';
     final statusColor = switch (status) {
       'live' => WaybiColors.success,
@@ -874,7 +887,11 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
               const SizedBox(height: 12),
               _PlusCard(
-                isPlus: profile?.isPlus ?? false,
+                status: widget.unlock?.status ??
+                    (profile?.isPlus == true
+                        ? UnlockStatus.owned
+                        : UnlockStatus.locked),
+                trialDaysLeft: widget.unlock?.trialDaysLeft ?? 0,
                 chinese: _appLanguage == 'zh',
                 onOpen: _openPlus,
               ),
@@ -1332,33 +1349,27 @@ class _ProfilePageState extends State<ProfilePage> {
                     widget.onNotifyCommunityReportsChanged(value);
                   },
                 ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  secondary: Icon(
-                    profile.isPlus ? Icons.route_outlined : Icons.lock_rounded,
+                // Route Watch runs on the Waybi server, so it is not part
+                // of the one-time unlock; only server Plus accounts see it.
+                if (profile.isPlus)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    secondary: const Icon(Icons.route_outlined),
+                    title: Text(
+                      _text('Proactive saved-route alerts', '收藏路线主动预警'),
+                    ),
+                    subtitle: Text(
+                      _text(
+                        'Background alerts for major disruptions on watched routes',
+                        '后台监控已关注路线上的重大异常并主动提醒',
+                      ),
+                    ),
+                    value: _notifySavedRouteDisruptions,
+                    onChanged: (value) {
+                      setState(() => _notifySavedRouteDisruptions = value);
+                      widget.onNotifySavedRouteDisruptionsChanged(value);
+                    },
                   ),
-                  title: Text(
-                    _text('Proactive saved-route alerts', '收藏路线主动预警'),
-                  ),
-                  subtitle: Text(
-                    profile.isPlus
-                        ? _text(
-                            'Background alerts for major disruptions on watched routes',
-                            '后台监控已关注路线上的重大异常并主动提醒',
-                          )
-                        : _text(
-                            'Plus · background alerts before you leave',
-                            'Plus · 出发前后台主动提醒',
-                          ),
-                  ),
-                  value: profile.isPlus && _notifySavedRouteDisruptions,
-                  onChanged: profile.isPlus
-                      ? (value) {
-                          setState(() => _notifySavedRouteDisruptions = value);
-                          widget.onNotifySavedRouteDisruptionsChanged(value);
-                        }
-                      : null,
-                ),
                 const SizedBox(height: 12),
                 _SectionTitle(_text('Your activity', '你的活动')),
                 _ActivitySection(
@@ -1584,12 +1595,16 @@ class _ActivitySection extends StatelessWidget {
 
 class _PlusCard extends StatelessWidget {
   const _PlusCard({
-    required this.isPlus,
+    required this.status,
+    required this.trialDaysLeft,
     required this.chinese,
     required this.onOpen,
   });
-  final bool isPlus, chinese;
+  final UnlockStatus status;
+  final int trialDaysLeft;
+  final bool chinese;
   final VoidCallback onOpen;
+  bool get isPlus => status == UnlockStatus.owned;
   String t(String en, String zh) => chinese ? zh : en;
   @override
   Widget build(BuildContext context) => Container(
@@ -1614,9 +1629,21 @@ class _PlusCard extends StatelessWidget {
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
         ),
         subtitle: Text(
-          isPlus
-              ? t('Plus is active', 'Plus 已启用')
-              : t('More help for your everyday trips', '给日常出行多一点帮助'),
+          switch (status) {
+            UnlockStatus.owned => t('Plus is unlocked', 'Plus 已解锁'),
+            UnlockStatus.trial => t(
+              'Free trial · $trialDaysLeft ${trialDaysLeft == 1 ? 'day' : 'days'} left',
+              '免费试用 · 剩 $trialDaysLeft 天',
+            ),
+            UnlockStatus.trialEnded => t(
+              'Trial ended · unlock once, keep it',
+              '试用已结束 · 一次买断，永久拥有',
+            ),
+            UnlockStatus.locked => t(
+              'One-time unlock · 7-day free trial',
+              '一次性买断 · 可免费试用 7 天',
+            ),
+          },
           style: const TextStyle(color: Colors.white70, fontSize: 12),
         ),
         childrenPadding: const EdgeInsets.fromLTRB(17, 0, 17, 17),
@@ -1625,8 +1652,8 @@ class _PlusCard extends StatelessWidget {
           const SizedBox(height: 14),
           Text(
             t(
-              'Core maps, search and turn-by-turn navigation stay free. Plus adds proactive commute intelligence, arrival help, offline resilience and deeper trip insights.',
-              '地图、搜索和逐向导航保持免费。Plus 增加主动通勤情报、到达辅助、弱网保障和更深入的行程洞察。',
+              'Core maps, search and turn-by-turn navigation stay free. Plus adds camera and bus-lane alerts, your own navigation voice, arrival help, offline resilience and deeper trip insights. Pay once; no subscription.',
+              '地图、搜索和逐向导航保持免费。Plus 增加摄像头和公交车道提醒、自录导航语音、到达辅助、弱网保障和更深入的行程洞察。一次付费，不是订阅。',
             ),
             style: const TextStyle(
               color: Colors.white,
@@ -1640,12 +1667,20 @@ class _PlusCard extends StatelessWidget {
             runSpacing: 8,
             children: [
               _PlusChip(
-                icon: Icons.flag_circle_rounded,
-                label: t('Arrival Assistant', '到达辅助'),
+                icon: Icons.photo_camera_front_rounded,
+                label: t('Camera alerts', '摄像头提醒'),
               ),
               _PlusChip(
-                icon: Icons.radar_rounded,
-                label: t('Smart Commute', '智能通勤'),
+                icon: Icons.directions_bus_filled_rounded,
+                label: t('Bus-lane warnings', '公交车道提醒'),
+              ),
+              _PlusChip(
+                icon: Icons.record_voice_over_rounded,
+                label: t('Your navigation voice', '我的导航语音'),
+              ),
+              _PlusChip(
+                icon: Icons.flag_circle_rounded,
+                label: t('Arrival Assistant', '到达辅助'),
               ),
               _PlusChip(
                 icon: Icons.insights_rounded,
@@ -1654,10 +1689,6 @@ class _PlusCard extends StatelessWidget {
               _PlusChip(
                 icon: Icons.offline_bolt_rounded,
                 label: t('Poor-signal cache', '弱网缓存'),
-              ),
-              _PlusChip(
-                icon: Icons.notifications_active_rounded,
-                label: t('Proactive alerts · live', '主动预警 · 已启用'),
               ),
               _PlusChip(
                 icon: Icons.directions_car_filled_rounded,
@@ -1681,6 +1712,8 @@ class _PlusCard extends StatelessWidget {
               label: Text(
                 isPlus
                     ? t('Explore your Plus benefits', '查看你的 Plus 权益')
+                    : status == UnlockStatus.locked
+                    ? t('Try Waybi Plus free', '免费试用 Waybi Plus')
                     : t('Meet Waybi Plus', '了解 Waybi Plus'),
               ),
             ),

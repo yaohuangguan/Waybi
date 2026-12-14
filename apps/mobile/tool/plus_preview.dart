@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:waybi_mobile/data/account_repository.dart';
-import 'package:waybi_mobile/data/plus_billing.dart';
+import 'package:waybi_mobile/data/unlock_store.dart';
 import 'package:waybi_mobile/domain/map_provider.dart';
 import 'package:waybi_mobile/theme/waybi_theme.dart';
 import 'package:waybi_mobile/widgets/plus_page.dart';
@@ -29,36 +29,6 @@ class PreviewAccount extends AccountRepository {
   Future<void> refresh() async {}
 }
 
-class PreviewBilling extends PlusBillingGateway {
-  @override
-  Future<PlusOffering> load() async => const PlusOffering(
-    provider: PlusBillingProvider.apple,
-    available: false,
-    plans: [
-      PlusPlan(
-        id: 'monthly',
-        price: 'NZ\$4.99',
-        amount: 4.99,
-        currency: 'NZD',
-        annual: false,
-      ),
-      PlusPlan(
-        id: 'annual',
-        price: 'NZ\$39.99',
-        amount: 39.99,
-        currency: 'NZD',
-        annual: true,
-      ),
-    ],
-  );
-  @override
-  Future<void> subscribe(PlusPlan plan) async {}
-  @override
-  Future<void> restore() async {}
-  @override
-  Future<void> manage() async {}
-}
-
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   SemanticsBinding.instance.ensureSemantics();
@@ -73,11 +43,14 @@ class PlusPreview extends StatefulWidget {
 
 class _PlusPreviewState extends State<PlusPreview> {
   final account = PreviewAccount();
+  // No App Store on the web preview: shows the fallback NZ\$19.99 price.
+  final unlock = WaybiUnlock(supportsStore: false);
   String language = 'zh';
   bool trips = false, dark = false;
   @override
   void dispose() {
     account.dispose();
+    unlock.dispose();
     super.dispose();
   }
 
@@ -127,6 +100,7 @@ class _PlusPreviewState extends State<PlusPreview> {
                   loader: () async => TripsSnapshot(
                     signedIn: true,
                     isPlus: true,
+                    unlocked: true,
                     quickPlaces: const {
                       'Work': TripDestination(
                         name: 'Work',
@@ -154,11 +128,7 @@ class _PlusPreviewState extends State<PlusPreview> {
                     ],
                   ),
                 )
-              : PlusPage(
-                  account: account,
-                  language: language,
-                  billing: PreviewBilling(),
-                ),
+              : PlusPage(unlock: unlock, language: language),
         ),
       ],
     ),

@@ -296,9 +296,9 @@
     },
     {
       "id": "plus-billing",
-      "label": "Store gateway, purchase/restore states and unavailable billing",
+      "label": "One-time unlock, 7-day trial, purchase/restore states and unavailable store",
       "tests": [
-        "apps/mobile/test/app_store_billing_test.dart",
+        "apps/mobile/test/unlock_store_test.dart",
         "apps/mobile/test/plus_page_test.dart"
       ]
     },

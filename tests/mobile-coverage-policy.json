@@ -30,9 +30,6 @@
       "reason": "Compile-time API URL; verified through repository request contracts.",
       "sha256": "d2446b8d7542a660af5fa7f1477f0bb13e77b81f22523e995456b110e92a6211"
     },
-    "apps/mobile/lib/data/app_store_billing.dart": {
-      "minimumLinePercent": 80
-    },
     "apps/mobile/lib/data/apple_sign_in.dart": {
       "minimumLinePercent": 100
     },
@@ -66,9 +63,6 @@
     "apps/mobile/lib/data/place_details_repository.dart": {
       "minimumLinePercent": 55
     },
-    "apps/mobile/lib/data/plus_billing.dart": {
-      "minimumLinePercent": 50
-    },
     "apps/mobile/lib/data/quick_location_store.dart": {
       "minimumLinePercent": 100
     },
@@ -86,6 +80,9 @@
     },
     "apps/mobile/lib/data/transit_lane_repository.dart": {
       "minimumLinePercent": 75
+    },
+    "apps/mobile/lib/data/unlock_store.dart": {
+      "minimumLinePercent": 80
     },
     "apps/mobile/lib/data/usage_telemetry_repository.dart": {
       "minimumLinePercent": 100

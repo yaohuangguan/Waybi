@@ -59,7 +59,7 @@ Test names in this table are under apps/mobile/test unless a package or native t
 | Sessions, profile sync, favorite places, reviews and logout | `account_features_test.dart`, `profile_actions_test.dart`, `component_catalog_test.dart` |
 | Apple nonce/state/token validation and platform-specific login UI | `native_contracts_test.dart`, `apple_account_test.dart`, `apple_profile_test.dart` |
 | Confirmation, keyboard, failed deletion and credential erasure | `profile_actions_test.dart`, `account_features_test.dart`, `account_brand_migration_test.dart` |
-| Store gateway, purchase/restore states and unavailable billing | `app_store_billing_test.dart`, `plus_page_test.dart` |
+| One-time unlock, 7-day trial, purchase/restore states and unavailable store | `unlock_store_test.dart`, `plus_page_test.dart` |
 | Saved corridors, bounded acknowledgements and encoded IDs | `account_features_test.dart`, `trips_page_test.dart` |
 | Validated catalogs, saved copy, freshness and free reload | `camera_catalog_recovery_test.dart`, `camera_data_settings_test.dart`, `offline_navigation_cache_test.dart` |
 | Companion backup, conflicts, durable totals and journal recovery | `friends_backup_service_test.dart`, `friends_large_journal_test.dart`, `companion_profile_test.dart` |

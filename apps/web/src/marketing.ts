@@ -13,11 +13,22 @@ const friendsStoreUrl = storeLink(import.meta.env.VITE_FRIENDS_APP_STORE_URL);
 
 const plusPrice = 'NZ$19.99';
 const plusLaunchPrice = 'NZ$9.99';
-/** The launch price runs through VITE_PLUS_LAUNCH_PRICE_UNTIL (a YYYY-MM-DD New Zealand date), and only once Waybi is listed. */
+/** A YYYY-MM-DD New Zealand date from the environment, used only once Waybi is listed. */
+function listedDate(value: string | undefined): string {
+  return appStoreUrl && value && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) ? value : '';
+}
+function nzToday(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Pacific/Auckland', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+}
+/** The launch price runs through VITE_PLUS_LAUNCH_PRICE_UNTIL. */
 function launchPriceUntil(value: string | undefined): string {
-  if (!appStoreUrl || !value || !/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value))) return '';
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Pacific/Auckland', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-  return today <= value ? value : '';
+  const until = listedDate(value);
+  return until && nzToday() <= until ? until : '';
+}
+/** Family Sharing is switched on for Plus from VITE_PLUS_FAMILY_SHARING_FROM, the day the launch price ends. */
+function familySharingOn(value: string | undefined): boolean {
+  const from = listedDate(value);
+  return Boolean(from) && nzToday() >= from;
 }
 
 let language = localStorage.getItem('waybi-language') === 'zh' ? 'zh' : 'en';
@@ -136,7 +147,7 @@ const copy = {
       ],
       [
         "Is Waybi Plus a subscription?",
-        "No. Navigation and cameras on the map are free. Waybi Plus adds spoken and on-screen camera and bus-lane alerts, your own navigation voice and more, for {price} paid once through the App Store, with a 7-day free trial. Family Sharing is on, so up to five family members can use Plus too. Restore purchases works without a Waybi account."
+        "No. Navigation and cameras on the map are free. Waybi Plus adds spoken and on-screen camera and bus-lane alerts, your own navigation voice and more, for {price} paid once through the App Store, with a 7-day free trial.{familySharing} Restore purchases works without a Waybi account."
       ],
       [
         "Where can I navigate?",
@@ -291,7 +302,7 @@ const copy = {
       ],
       [
         "Waybi Plus 是订阅吗？",
-        "不是。导航和地图上的摄像头免费。Waybi Plus 增加摄像头和公交车道的语音及屏幕提醒、自录导航语音等功能，通过 App Store 一次买断 {price}，可先免费试用 7 天。支持家人共享，最多 5 位家庭成员也能使用 Plus。恢复购买不需要 Waybi 账号。"
+        "不是。导航和地图上的摄像头免费。Waybi Plus 增加摄像头和公交车道的语音及屏幕提醒、自录导航语音等功能，通过 App Store 一次买断 {price}，可先免费试用 7 天。{familySharing}恢复购买不需要 Waybi 账号。"
       ],
       [
         "可以在哪些地方导航？",
@@ -343,7 +354,9 @@ function render() {
   const zh = language === 'zh';
   const launchUntil = launchPriceUntil(import.meta.env.VITE_PLUS_LAUNCH_PRICE_UNTIL);
   const price = launchUntil ? plusLaunchPrice : plusPrice;
-  const withPrice = (text: string) => text.replaceAll('{price}', () => price);
+  const familySharing = familySharingOn(import.meta.env.VITE_PLUS_FAMILY_SHARING_FROM);
+  const familyLine = familySharing ? (zh ? '支持家人共享，最多 5 位家庭成员也能使用 Plus。' : ' Family Sharing is on, so up to five family members can use Plus too.') : '';
+  const withPrice = (text: string) => text.replaceAll('{price}', () => price).replaceAll('{familySharing}', () => familyLine);
   const c: (typeof copy)['en'] = JSON.parse(withPrice(JSON.stringify(copy[language as keyof typeof copy])));
   document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en-NZ';
   document.title = language === 'zh'
@@ -400,7 +413,7 @@ function render() {
                 <h3>${zh ? 'Waybi：新西兰电子眼导航' : 'Waybi: NZ Camera Navigation'}</h3>
                 <p>${withPrice(zh ? '导航免费。Plus 摄像头与公交车道提醒一次买断 {price}，还不到一张 NZ$150 的奥克兰公交车道罚单。' : 'Navigation is free. Plus camera and bus-lane alerts are {price} once, less than a single NZ$150 Auckland bus-lane fine.')}</p>${launchBadge}</div>
               <div class="app-card-action">${waybiStore}
-                <small class="release-note">${appStoreUrl ? (zh ? '先免费试用 7 天，不是订阅，支持家人共享。' : 'Try Plus free for 7 days. No subscription. Family Sharing included.') : (zh ? 'iPhone 版测试中，尚未上架。发布后，这里将直接通往 App Store。' : 'The iPhone app is in testing and not listed yet. This will link to the App Store when Waybi launches.')}</small></div>
+                <small class="release-note">${appStoreUrl ? (zh ? `先免费试用 7 天，不是订阅${familySharing ? '，支持家人共享' : ''}。` : `Try Plus free for 7 days. No subscription.${familySharing ? ' Family Sharing included.' : ''}`) : (zh ? 'iPhone 版测试中，尚未上架。发布后，这里将直接通往 App Store。' : 'The iPhone app is in testing and not listed yet. This will link to the App Store when Waybi launches.')}</small></div>
             </article>
             <article class="app-card app-card-friends">
               <img class="app-icon" src="/brand/clover.png" alt="" width="72" height="72" />

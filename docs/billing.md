@@ -10,17 +10,28 @@ Bundle ID `co.waybi.ios`. Create two **non-consumable** in-app purchases (no sub
 
 | Product ID | Reference name | Price (NZ) | Family Sharing | Purpose |
 | --- | --- | --- | --- | --- |
-| `co.waybi.ios.unlock` | Waybi Plus | NZ$19.99 (NZ$9.99 launch price for the first 14 days) | **On** | Unlocks Plus for good |
-| `co.waybi.ios.unlock.trial7` | 7-day Trial | NZ$0.00 (free) | **Off** | Starts the free trial |
+| `co.waybi.ios.unlock` | Waybi Plus | NZ$19.99 (NZ$9.99 launch price for the first 14 days) | **Off at launch, on from day 15** | Unlocks Plus for good |
+| `co.waybi.ios.unlock.trial7` | 7-day Trial | NZ$0.00 (free) | **Never** | Starts the free trial |
 
 ### Owner decisions (2026-12-19)
 
-- **Family Sharing is on for `co.waybi.ios.unlock` only.** Turn it on when
-  creating the product. Apple does not let it be turned off later. Shared
-  family members receive a verified `co.waybi.ios.unlock` transaction through
-  `Transaction.currentEntitlements`, and the app already unlocks on any such
-  restored transaction, so no app change is needed.
-- **Keep Family Sharing off for `co.waybi.ios.unlock.trial7`.** The app takes the
+- **Family Sharing for `co.waybi.ios.unlock`: off at launch, on from day 15**,
+  the day the price returns from NZ$9.99 to NZ$19.99. Leave it off when
+  creating the product. Why:
+  - Apple does not let it be turned off once it is on, but it can be turned
+    on at any time. For non-consumables, turning it on later also shares
+    purchases made before
+    ([Apple](https://developer.apple.com/help/app-store-connect/configure-in-app-purchase-settings/turn-on-family-sharing-for-in-app-purchases)),
+    so early-bird buyers get it too.
+  - The two-week early-bird window stays about individual purchases: a
+    second driver in the family buys their own copy instead of sharing one.
+  - Day 15 gets a second announcement: "back to NZ$19.99, and now one
+    purchase covers the whole family".
+
+  Shared family members receive a verified `co.waybi.ios.unlock` transaction
+  through `Transaction.currentEntitlements`, and the app already unlocks on
+  any such restored transaction, so no app change is needed.
+- **Never turn on Family Sharing for `co.waybi.ios.unlock.trial7`.** The app takes the
   earliest trial transaction as the trial start. If the trial were shared,
   family members would inherit the organiser's start date and could never start
   their own trial.
@@ -38,9 +49,18 @@ Bundle ID `co.waybi.ios`. Create two **non-consumable** in-app purchases (no sub
   - set the website's `VITE_PLUS_LAUNCH_PRICE_UNTIL` to the last New Zealand
     date of the launch price (see [website download](website-download.md)).
 
-  After the 14 days, switch the promotional text back. The website badge ends
-  by itself on the day after that date. Check the live App Store price the
-  morning the launch price ends.
+  The website badge ends by itself on the day after that date. Check the
+  live App Store price the morning the launch price ends.
+- **On day 15 (the first day back at NZ$19.99):**
+  - App Store Connect → Waybi → In-App Purchases → `co.waybi.ios.unlock` →
+    Family Sharing → **Turn On** (it cannot be undone);
+  - add `familySharingLineFromDay15` back into each App Store description and
+    switch the promotional text to `promotionalTextFromDay15`, both in
+    `docs/release/app-store-metadata.json`;
+  - make sure the website's `VITE_PLUS_FAMILY_SHARING_FROM` is that date and
+    the site is redeployed. It can be set ahead of time, together with
+    `VITE_PLUS_LAUNCH_PRICE_UNTIL`: the Family Sharing lines appear by
+    themselves on that New Zealand date.
 - **Known limit:** like a refund, a family member who leaves the family group
   keeps the cached unlock on devices that already have it. New installs follow
   StoreKit's current entitlements.
@@ -97,7 +117,7 @@ flutter test
 
 `flutter run -d web-server --target tool/plus_preview.dart` renders the actual Flutter Plus and Trips widgets with clearly labeled sample data for visual checks. It cannot process purchases. `test/unlock_store_test.dart` and `test/plus_page_test.dart` use a StoreKit double to cover the trial window, restored trial dates, clock rollback, purchase, restore, cancellation, offline use and legacy server Plus; these checks are not a real Apple payment test.
 
-After the two products exist, validate on a signed iPhone/TestFlight build with an Apple sandbox tester: the localized price (NZ$9.99 during the launch window, otherwise NZ$19.99), a Family Sharing member restoring Plus on their own Apple ID, starting the trial (no charge), the trial status (sandbox does not shorten a trial built on a non-consumable, so check the days-left count rather than waiting a week), buying the unlock, cancelling the payment sheet, deleting and reinstalling then **Restore purchases**, and using Plus in flight mode. Test Stripe separately with test Checkout and signed webhook retries before enabling live mode.
+After the two products exist, validate on a signed iPhone/TestFlight build with an Apple sandbox tester: the localized price (NZ$9.99 during the launch window, otherwise NZ$19.99), from day 15 a Family Sharing member restoring Plus on their own Apple ID, starting the trial (no charge), the trial status (sandbox does not shorten a trial built on a non-consumable, so check the days-left count rather than waiting a week), buying the unlock, cancelling the payment sheet, deleting and reinstalling then **Restore purchases**, and using Plus in flight mode. Test Stripe separately with test Checkout and signed webhook retries before enabling live mode.
 
 Before App Store submission, set the application's privacy-policy URL and in-app purchase metadata in App Store Connect. The native page links Apple's standard EULA and the localized public privacy, terms and support pages at `https://waybi.co/privacy/`, `/terms/` and `/support/` (with `/zh/` equivalents). This change does not submit the application or configure merchant accounts.
 

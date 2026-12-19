@@ -29,6 +29,17 @@ shows NZ$9.99 and a "Launch price NZ$9.99 until …, then NZ$19.99" badge. The
 day after, it goes back to NZ$19.99 by itself; no redeploy is needed. Keep the
 App Store price schedule covering the same dates (see [billing](billing.md)).
 
+### Family Sharing
+
+Family Sharing for Plus is turned on on day 15, the first day back at
+NZ$19.99, not at launch. Set `VITE_PLUS_FAMILY_SHARING_FROM` to that day as a
+New Zealand date (`YYYY-MM-DD`); it can be set ahead of time together with
+`VITE_PLUS_LAUNCH_PRICE_UNTIL`. From that date in New Zealand, and only once
+`VITE_APP_STORE_URL` is set, the FAQ and the Waybi download card say Family
+Sharing is included. Before it, or when it is unset, the site does not mention
+Family Sharing. Turn it on in App Store Connect the same day (see
+[billing](billing.md)); Apple does not let it be turned off again.
+
 The static Chinese homepage (`apps/web/public/zh/index.html`) is hand-written.
 Once a listing is live, update its `#download` text and add the store link by
 hand.

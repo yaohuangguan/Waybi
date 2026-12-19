@@ -56,13 +56,33 @@ it('marketing shows the Plus launch price only while the store listing is live a
   await import('../src/marketing');
   expect(document.querySelector('.launch-badge')?.textContent).toBe('Launch price NZ$9.99 until 20 January, then NZ$19.99');
   expect(document.querySelector('.promise-strip')?.textContent).toContain('NZ$9.99');
-  expect(document.querySelector('#faq')?.textContent).toContain('Family Sharing');
+  expect(document.body.textContent).not.toContain('Family Sharing');
   expect(document.body.innerHTML).not.toContain('{price}');
   vi.resetModules();
   vi.setSystemTime(new Date('2027-01-21T00:00:00Z'));
   await import('../src/marketing');
   expect(document.querySelector('.launch-badge')).toBeNull();
   expect(document.querySelector('.app-card-waybi')?.textContent).toContain('NZ$19.99 once');
+});
+it('marketing mentions Family Sharing only from the configured day once the store listing is live', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2027-01-21T00:00:00Z'));
+  vi.stubEnv('VITE_PLUS_FAMILY_SHARING_FROM','2027-01-21');
+  await import('../src/marketing');
+  expect(document.body.textContent).not.toContain('Family Sharing');
+  vi.resetModules();
+  vi.stubEnv('VITE_APP_STORE_URL','https://apps.apple.com/nz/app/waybi/id123456');
+  vi.setSystemTime(new Date('2027-01-20T10:00:00Z'));
+  await import('../src/marketing');
+  expect(document.body.textContent).not.toContain('Family Sharing');
+  expect(document.querySelector('.app-card-waybi .release-note')?.textContent).toBe('Try Plus free for 7 days. No subscription.');
+  expect(document.querySelector('#faq')?.textContent).toContain('7-day free trial. Restore purchases');
+  vi.resetModules();
+  vi.setSystemTime(new Date('2027-01-20T11:00:00Z'));
+  await import('../src/marketing');
+  expect(document.querySelector('.app-card-waybi .release-note')?.textContent).toBe('Try Plus free for 7 days. No subscription. Family Sharing included.');
+  expect(document.querySelector('#faq')?.textContent).toContain('7-day free trial. Family Sharing is on, so up to five family members can use Plus too. Restore purchases');
+  expect(document.body.innerHTML).not.toContain('{familySharing}');
 });
 it('router displays a recoverable page when the selected surface cannot load', async () => {
   vi.doMock('../src/marketing',()=>{throw new Error('offline bundle');});

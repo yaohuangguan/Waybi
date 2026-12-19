@@ -26,9 +26,23 @@ it('marketing allows an official store listing and closes the menu on navigation
   vi.stubEnv('VITE_APP_STORE_URL','https://apps.apple.com/nz/app/waybi/id123456');
   await import('../src/marketing');
   expect(document.querySelector<HTMLAnchorElement>('a.store-button')?.href).toContain('apps.apple.com/');
+  expect(document.querySelector<HTMLAnchorElement>('.hero-actions a.button')?.href).toBe('https://apps.apple.com/nz/app/waybi/id123456');
+  expect(document.querySelector('.hero-note')).toBeNull();
+  expect(document.querySelector<HTMLButtonElement>('.friends-store-button')?.disabled).toBe(true);
   document.querySelector<HTMLButtonElement>('.menu')!.click();
   document.querySelector<HTMLAnchorElement>('.nav a')!.click();
   expect(document.querySelector('.menu')?.getAttribute('aria-expanded')).toBe('false');
+});
+it('marketing leads with camera navigation and puts both app downloads right after the hero', async () => {
+  vi.stubEnv('VITE_FRIENDS_APP_STORE_URL','https://apps.apple.com/nz/app/waybi-friends/id654321');
+  await import('../src/marketing');
+  expect(document.title).toContain('Camera');
+  const hero=document.querySelector('main > section.hero')!;
+  expect([...hero.children].map(child=>child.id||child.className)).toEqual(['hero-copy','download','preview']);
+  expect([...document.querySelectorAll('main > section')].map(section=>section.id||section.className).slice(0,2)).toEqual(['hero','awareness']);
+  expect(document.querySelectorAll('#download .app-card')).toHaveLength(2);
+  expect(document.querySelector<HTMLAnchorElement>('a.friends-store-button')?.href).toContain('/id654321');
+  expect(document.querySelector('.hero-actions a.button')?.getAttribute('href')).toBe('#download');
 });
 it('router displays a recoverable page when the selected surface cannot load', async () => {
   vi.doMock('../src/marketing',()=>{throw new Error('offline bundle');});

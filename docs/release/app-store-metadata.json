@@ -20,6 +20,17 @@
       "privacyPolicyUrl": "https://waybi.co/privacy/",
       "promotionalTextLaunch": "Launch price: Waybi Plus is NZ$9.99 for the first two weeks, then NZ$19.99. NZTA speed, average-speed and red-light cameras plus Auckland bus lanes. Not a subscription."
     },
+    "en-GB": {
+      "name": "Waybi: NZ Camera Navigation",
+      "subtitle": "Speed camera & bus lane alerts",
+      "promotionalText": "Official NZTA speed, average-speed and red-light cameras, plus Auckland bus lanes on your route, called out before you reach them. Plus is a one-time unlock.",
+      "keywords": "电子眼,测速,公交车道,中文导航,route,commute,voice,speedcam,tourist,rental,road trip",
+      "description": "Waybi is navigation built around New Zealand's official safety cameras.\n\nAs you approach an NZTA spot-speed, average-speed or red-light camera on your route, Waybi tells you what is ahead, on screen and by voice. In Auckland it also warns you before an active bus or transit lane on your route, including a left turn that uses one.\n\nFREE\n• Address and place search, route options and turn-by-turn voice guidance\n• Every published NZTA fixed safety camera on the map, updated automatically\n• Journey Brief before you leave: arrival time, traffic delay and the number of cameras on your route\n• Parking near your destination, with walking directions for the last stretch\n• English and Simplified Chinese interface and voice guidance\n\nWAYBI PLUS: A ONE-TIME UNLOCK, NOT A SUBSCRIPTION\n• Spoken and on-screen alerts for spot-speed, average-speed, red-light and bus-lane cameras on your route\n• Auckland bus-lane and transit-lane warnings\n• Record your own navigation voice\n• Arrival Assistant, remembered parked car, poor-signal cache, Trip Intelligence and manual camera sync\nTry Plus free for 7 days, then unlock it once. Family Sharing is supported, so up to five family members can use Plus too. Plus runs on your iPhone and keeps using the last saved camera data when you are offline.\n\nAlso inside: Waybi & Friends, a small companion room where Waybi, Clover and Sett collect keepsakes from your journeys.\n\nBasic map and navigation use does not require a Waybi account. An optional account syncs supported saved information across your devices. Location permission is used for your position and guidance; active navigation can continue while the screen is locked when the relevant permissions are enabled.\n\nCamera data comes from NZ Transport Agency Waka Kotahi and does not include mobile cameras, camera direction or every lane. Traffic, closure, lane and parking information may be incomplete or delayed. Keep to the posted limit, follow road signs and the law. Waybi is supplementary guidance, not a guarantee of road access or safety.\n\nQuestions or feedback: support@waybi.co\nPrivacy: https://waybi.co/privacy/\nSupport: https://waybi.co/support/",
+      "supportUrl": "https://waybi.co/support/",
+      "privacyPolicyUrl": "https://waybi.co/privacy/",
+      "promotionalTextLaunch": "Launch price: Waybi Plus is NZ$9.99 for the first two weeks, then NZ$19.99. NZTA speed, average-speed and red-light cameras plus Auckland bus lanes. Not a subscription.",
+      "keywordsNote": "The NZ and AU storefronts index only English (Australia) and English (U.K.) metadata, so this second English localization doubles the keyword field. Same visible copy as en-AU. The Chinese terms are an experiment: after launch, search 电子眼 in the NZ App Store to confirm they match; replace them with English terms if not. Kept under 100 bytes."
+    },
     "zh-Hans": {
       "name": "Waybi：新西兰电子眼导航",
       "subtitle": "测速·红绿灯·公交车道提醒",
@@ -28,7 +39,8 @@
       "description": "Waybi 是围绕新西兰官方安全摄像头打造的导航。\n\n接近路线上的 NZTA 定点测速、区间测速或闯红灯摄像头时，Waybi 会用屏幕和语音提前告诉你前方情况。在奥克兰，还会在路线进入生效中的公交车道或 T2/T3 车道前提醒你，包括需要借用公交车道的左转。\n\n免费功能\n• 地址与地点搜索、路线方案、逐向语音导航\n• 地图显示全部 NZTA 公布的固定安全摄像头，自动更新\n• 出发前的行程简报：预计到达、拥堵延误、沿途摄像头数量\n• 目的地附近停车，停好车后继续步行导航\n• 中英文界面与语音\n\nWaybi Plus：一次买断，不是订阅\n• 路线上的定点测速、区间测速、闯红灯和公交车道摄像头，语音和屏幕双重提醒\n• 奥克兰公交车道与 T2/T3 车道提醒\n• 录制你自己的导航语音\n• 到达助手、记住停车位置、弱信号缓存、行程分析、手动同步摄像头\n先免费试用 7 天，再一次解锁。支持家人共享，最多 5 位家庭成员也能使用 Plus。Plus 在 iPhone 本机运行，离线时继续使用最近保存的摄像头数据。\n\nApp 内还有 Waybi & Friends：Waybi、Clover 和 Sett 的小屋，会收集你旅途中的纪念品。\n\n基础地图和导航无需注册，账号用于同步支持的保存信息。定位权限用于显示位置与导航；开启相关权限后，导航期间可在锁屏时继续指引。\n\n摄像头数据来自新西兰交通局（NZ Transport Agency Waka Kotahi），不包含流动测速、摄像头方向和全部车道信息。拥堵、封路、车道和停车信息可能不完整或延迟。请遵守限速、道路标志和交通法规。Waybi 是辅助指引，不保证道路可通行或安全。\n\n问题与反馈：support@waybi.co\n隐私政策：https://waybi.co/zh/privacy/\n帮助与支持：https://waybi.co/zh/support/",
       "supportUrl": "https://waybi.co/zh/support/",
       "privacyPolicyUrl": "https://waybi.co/zh/privacy/",
-      "promotionalTextLaunch": "首发两周特价：Waybi Plus 仅需 NZ$9.99，之后恢复 NZ$19.99。NZTA 官方测速、区间测速、闯红灯摄像头和奥克兰公交车道提醒，一次买断，不是订阅。"
+      "promotionalTextLaunch": "首发两周特价：Waybi Plus 仅需 NZ$9.99，之后恢复 NZ$19.99。NZTA 官方测速、区间测速、闯红灯摄像头和奥克兰公交车道提醒，一次买断，不是订阅。",
+      "keywordsNote": "Not indexed for search in the NZ or AU storefronts (Apple's App Store localizations table); shown to Chinese-language devices, and indexed in storefronts that support Simplified Chinese, such as the US and Singapore."
     }
   },
   "pending": [

@@ -66,7 +66,7 @@
 | --- | --- | --- |
 | 名称（≤30） | Waybi: NZ Camera Navigation | Waybi：新西兰电子眼导航 |
 | 副标题（≤30） | Speed camera & bus lane alerts | 测速·红绿灯·公交车道提醒 |
-| 关键词（≤100，不重复名称和副标题里已有的词） | gps,traffic,red light,average,safety,nzta,auckland,wellington,christchurch,driving,map,new zealand | 摄像头,测速,区间测速,限速,红绿灯,公交车道,奥克兰,惠灵顿,基督城,汉密尔顿,自驾,地图,中文导航,语音,通勤,NZTA,新西兰 |
+| 关键词（≤100，不重复名称和副标题里已有的词） | gps,traffic,red light,average,safety,nzta,auckland,wellington,christchurch,driving,map,new zealand（en-GB 另一组：电子眼,测速,公交车道,中文导航,route,commute,voice,speedcam,tourist,rental,road trip） | 摄像头,测速,区间测速,限速,红绿灯,公交车道,奥克兰,惠灵顿,基督城,汉密尔顿,自驾,地图,中文导航,语音,通勤,NZTA,新西兰（新西兰商店不索引，仅展示） |
 | 主类别 / 次类别 | Navigation / Travel | 导航 / 旅游 |
 
 说明：
@@ -74,7 +74,9 @@
 - 主屏幕上的 App 名仍然是 “Waybi”，商店名加描述性后缀，Waze、Radarbot 都是这么做的。
 - 中文用“电子眼”，这是华人司机最常搜的说法；英文用 NZTA 官方说法 “safety camera”，也覆盖 “speed camera”。
 - 不使用 “radar / detector” 等词：Waybi 不探测流动测速，这类词属于误导性关键词（审核指南 2.3.7）。
-- zh-Hans 本地化在新西兰商店是否参与搜索索引尚未核实。能确定的是，中文系统的手机会显示中文文案。上线后用中文系统实际搜索一次确认。
+- **新西兰和澳洲商店只索引 English (Australia) 和 English (U.K.) 的文案**（[Apple 官方本地化表](https://developer.apple.com/help/app-store-connect/reference/app-information/app-store-localizations)）。所以 zh-Hans 的中文关键词在新西兰搜不到，只用于给中文系统的手机显示中文文案。
+- **对策：多加一个 en-GB 本地化。** 可见文案和 en-AU 一样，关键词另写一组，关键词位翻倍。en-GB 关键词里试放了几个中文词（电子眼、测速、公交车道、中文导航）；中文词能否被搜到**未核实**，上线后在新西兰商店搜“电子眼”确认，不行就换成英文词。
+- 华人用户主要靠小红书、微信群和口碑获取，不要指望商店中文搜索。
 
 ### 截图脚本（6.9" iPhone，中英各一套）
 

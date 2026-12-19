@@ -11,6 +11,15 @@ function storeLink(value: string | undefined): string {
 const appStoreUrl = storeLink(import.meta.env.VITE_APP_STORE_URL);
 const friendsStoreUrl = storeLink(import.meta.env.VITE_FRIENDS_APP_STORE_URL);
 
+const plusPrice = 'NZ$19.99';
+const plusLaunchPrice = 'NZ$9.99';
+/** The launch price runs through VITE_PLUS_LAUNCH_PRICE_UNTIL (a YYYY-MM-DD New Zealand date), and only once Waybi is listed. */
+function launchPriceUntil(value: string | undefined): string {
+  if (!appStoreUrl || !value || !/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value))) return '';
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Pacific/Auckland', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  return today <= value ? value : '';
+}
+
 let language = localStorage.getItem('waybi-language') === 'zh' ? 'zh' : 'en';
 const bird = `<svg class="waybi" viewBox="0 0 120 110" aria-hidden="true"><path fill="currentColor" d="M18 57c0-22 16-36 37-36 13 0 23 5 30 15 3-9 10-15 19-15 11 0 17 9 16 18-1 10-8 16-17 18l-16 4C85 79 70 91 48 89 28 88 18 76 18 57Z" transform="translate(-8 0)"/><path d="m98 45 21 8-24 1M44 87l-4 14m0 0-10 3m10-3 8 4m17-19 2 14m0 0-8 4m8-4 10 2" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="94" cy="35" r="3" fill="#F8FBEF"/><path d="M37 48c8-8 17-7 24-2" fill="none" stroke="#F8FBEF" stroke-width="3" stroke-linecap="round"/></svg>`;
 const logo = `<img src="/brand/waybi-lockup.svg" alt="Waybi" width="171" height="44" />`;
@@ -56,7 +65,7 @@ const copy = {
     "promises": [
       "Official NZTA camera data",
       "Auckland bus-lane warnings",
-      "Plus: NZ$19.99 once, not a subscription"
+      "Plus: {price} once, not a subscription"
     ],
     "featuresLabel": "A NICER WAY TO GET THERE",
     "featuresTitle": "Follow the road.<br>Enjoy the journey.",
@@ -83,7 +92,7 @@ const copy = {
       "Auckland bus and transit lanes, by time of day",
       "Spoken alerts in English or Chinese"
     ],
-    "plusNote": "Cameras on the map are free. Spoken and on-screen alerts come with Waybi Plus: NZ$19.99 once, with 7 days free.",
+    "plusNote": "Cameras on the map are free. Spoken and on-screen alerts come with Waybi Plus: {price} once, with 7 days free.",
     "demo": "Camera · 300 m",
     "demoRoad": "Queen Street · sample alert",
     "source": "Explore the NZTA camera source",
@@ -127,7 +136,7 @@ const copy = {
       ],
       [
         "Is Waybi Plus a subscription?",
-        "No. Navigation and cameras on the map are free. Waybi Plus adds spoken and on-screen camera and bus-lane alerts, your own navigation voice and more, for NZ$19.99 paid once through the App Store, with a 7-day free trial. Restore purchases works without a Waybi account."
+        "No. Navigation and cameras on the map are free. Waybi Plus adds spoken and on-screen camera and bus-lane alerts, your own navigation voice and more, for {price} paid once through the App Store, with a 7-day free trial. Family Sharing is on, so up to five family members can use Plus too. Restore purchases works without a Waybi account."
       ],
       [
         "Where can I navigate?",
@@ -211,7 +220,7 @@ const copy = {
     "promises": [
       "NZTA 官方摄像头数据",
       "奥克兰公交车道提醒",
-      "Plus 一次买断 NZ$19.99，不是订阅"
+      "Plus 一次买断 {price}，不是订阅"
     ],
     "featuresLabel": "让每一程，都舒服一点",
     "featuresTitle": "跟着前方，<br>从容出发。",
@@ -238,7 +247,7 @@ const copy = {
       "奥克兰公交车道与 T2/T3 车道，按时段判断",
       "中英文语音提醒"
     ],
-    "plusNote": "地图上的摄像头免费查看。语音和屏幕提醒属于 Waybi Plus：一次买断 NZ$19.99，先免费试用 7 天。",
+    "plusNote": "地图上的摄像头免费查看。语音和屏幕提醒属于 Waybi Plus：一次买断 {price}，先免费试用 7 天。",
     "demo": "摄像头 · 300 米",
     "demoRoad": "Queen Street · 示例提醒",
     "source": "查看 NZTA 摄像头来源",
@@ -282,7 +291,7 @@ const copy = {
       ],
       [
         "Waybi Plus 是订阅吗？",
-        "不是。导航和地图上的摄像头免费。Waybi Plus 增加摄像头和公交车道的语音及屏幕提醒、自录导航语音等功能，通过 App Store 一次买断 NZ$19.99，可先免费试用 7 天。恢复购买不需要 Waybi 账号。"
+        "不是。导航和地图上的摄像头免费。Waybi Plus 增加摄像头和公交车道的语音及屏幕提醒、自录导航语音等功能，通过 App Store 一次买断 {price}，可先免费试用 7 天。支持家人共享，最多 5 位家庭成员也能使用 Plus。恢复购买不需要 Waybi 账号。"
       ],
       [
         "可以在哪些地方导航？",
@@ -331,7 +340,11 @@ let menuListeners = new AbortController();
 function render() {
   menuListeners.abort();
   menuListeners = new AbortController();
-  const c = copy[language as keyof typeof copy];
+  const zh = language === 'zh';
+  const launchUntil = launchPriceUntil(import.meta.env.VITE_PLUS_LAUNCH_PRICE_UNTIL);
+  const price = launchUntil ? plusLaunchPrice : plusPrice;
+  const withPrice = (text: string) => text.replaceAll('{price}', () => price);
+  const c: (typeof copy)['en'] = JSON.parse(withPrice(JSON.stringify(copy[language as keyof typeof copy])));
   document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en-NZ';
   document.title = language === 'zh'
     ? 'Waybi｜新西兰电子眼导航：测速摄像头与公交车道提醒'
@@ -342,7 +355,12 @@ function render() {
       ? 'Waybi 是新西兰智能电子眼导航：免费逐向导航，NZTA 官方定点测速、区间测速、闯红灯摄像头和奥克兰公交车道提前提醒，中英文语音。Plus 一次买断。'
       : 'Waybi is New Zealand smart camera navigation: free turn-by-turn guidance with official NZTA speed, average-speed and red-light cameras and Auckland bus-lane warnings, in English or Chinese. Plus is a one-time unlock.'
   );
-  const zh = language === 'zh';
+  const launchDate = launchUntil
+    ? new Intl.DateTimeFormat(zh ? 'zh-CN' : 'en-NZ', { timeZone: 'UTC', month: zh ? 'numeric' : 'long', day: 'numeric' }).format(new Date(launchUntil))
+    : '';
+  const launchBadge = launchUntil
+    ? `<span class="launch-badge">${zh ? `首发价 ${plusLaunchPrice}，截至 ${launchDate}，之后 ${plusPrice}` : `Launch price ${plusLaunchPrice} until ${launchDate}, then ${plusPrice}`}</span>`
+    : '';
   const waybiStore = appStoreUrl
     ? `<a class="button lime store-button" href="${appStoreUrl}" target="_blank" rel="noopener noreferrer">${zh ? '在 App Store 下载' : 'Download on the App Store'} <span aria-hidden="true">↗</span></a>`
     : `<button class="button lime store-button" type="button" disabled>${zh ? 'App Store · 即将上线' : 'Coming soon on the App Store'}</button>`;
@@ -380,9 +398,9 @@ function render() {
               <img class="app-icon" src="/brand/waybi-icon.png" alt="" width="72" height="72" />
               <div class="app-card-copy"><span class="eyebrow">${zh ? 'WAYBI · IPHONE 版' : 'WAYBI FOR IPHONE'}</span>
                 <h3>${zh ? 'Waybi：新西兰电子眼导航' : 'Waybi: NZ Camera Navigation'}</h3>
-                <p>${zh ? '导航免费。Plus 摄像头与公交车道提醒一次买断 NZ$19.99，还不到一张 NZ$150 的奥克兰公交车道罚单。' : 'Navigation is free. Plus camera and bus-lane alerts are NZ$19.99 once, less than a single NZ$150 Auckland bus-lane fine.'}</p></div>
+                <p>${withPrice(zh ? '导航免费。Plus 摄像头与公交车道提醒一次买断 {price}，还不到一张 NZ$150 的奥克兰公交车道罚单。' : 'Navigation is free. Plus camera and bus-lane alerts are {price} once, less than a single NZ$150 Auckland bus-lane fine.')}</p>${launchBadge}</div>
               <div class="app-card-action">${waybiStore}
-                <small class="release-note">${appStoreUrl ? (zh ? '7 天免费试用 Plus，不是订阅。' : 'Try Plus free for 7 days. No subscription.') : (zh ? 'iPhone 版测试中，尚未上架。发布后，这里将直接通往 App Store。' : 'The iPhone app is in testing and not listed yet. This will link to the App Store when Waybi launches.')}</small></div>
+                <small class="release-note">${appStoreUrl ? (zh ? '先免费试用 7 天，不是订阅，支持家人共享。' : 'Try Plus free for 7 days. No subscription. Family Sharing included.') : (zh ? 'iPhone 版测试中，尚未上架。发布后，这里将直接通往 App Store。' : 'The iPhone app is in testing and not listed yet. This will link to the App Store when Waybi launches.')}</small></div>
             </article>
             <article class="app-card app-card-friends">
               <img class="app-icon" src="/brand/clover.png" alt="" width="72" height="72" />

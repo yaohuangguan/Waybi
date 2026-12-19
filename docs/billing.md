@@ -8,12 +8,44 @@ App Store Connect products have not been provisioned yet. Until they exist, the 
 
 Bundle ID `co.waybi.ios`. Create two **non-consumable** in-app purchases (no subscription group):
 
-| Product ID | Reference name | Price (NZ) | Purpose |
-| --- | --- | --- | --- |
-| `co.waybi.ios.unlock` | Waybi Plus | NZ$19.99 | Unlocks Plus for good |
-| `co.waybi.ios.unlock.trial7` | 7-day Trial | NZ$0.00 (free) | Starts the free trial |
+| Product ID | Reference name | Price (NZ) | Family Sharing | Purpose |
+| --- | --- | --- | --- | --- |
+| `co.waybi.ios.unlock` | Waybi Plus | NZ$19.99 (NZ$9.99 launch price for the first 14 days) | **On** | Unlocks Plus for good |
+| `co.waybi.ios.unlock.trial7` | 7-day Trial | NZ$0.00 (free) | **Off** | Starts the free trial |
 
-The free trial follows App Review guideline 3.1.1 for apps without subscriptions: a NZ$0 non-consumable whose name states the trial length ("7-day Trial"). Before the trial starts, the Plus page states its duration, the features that lock when it ends, and the NZ$19.99 one-time price, and says the trial costs nothing and does not renew. Give both products localized display names and descriptions (English and Simplified Chinese), a review screenshot of the Plus page, and complete the Paid Apps agreement, tax and banking details.
+### Owner decisions (2026-12-19)
+
+- **Family Sharing is on for `co.waybi.ios.unlock` only.** Turn it on when
+  creating the product. Apple does not let it be turned off later. Shared
+  family members receive a verified `co.waybi.ios.unlock` transaction through
+  `Transaction.currentEntitlements`, and the app already unlocks on any such
+  restored transaction, so no app change is needed.
+- **Keep Family Sharing off for `co.waybi.ios.unlock.trial7`.** The app takes the
+  earliest trial transaction as the trial start. If the trial were shared,
+  family members would inherit the organiser's start date and could never start
+  their own trial.
+- **Launch price: NZ$9.99 for the first 14 days after release, then NZ$19.99.**
+  Set the base price to NZ$19.99 with New Zealand as the base storefront. Then,
+  in the in-app purchase's price schedule, add a planned NZ$9.99 price that
+  starts on release day and ends 14 days later. Non-consumables have no
+  introductory offers, so a scheduled price is the only way to do this. Other
+  storefronts follow the base storefront automatically. The app shows the
+  live App Store price (`offer.price`); `unlockFallbackPrice` (NZ$19.99) appears
+  only when the store is unavailable.
+- **On release day, alongside the price schedule:**
+  - switch the App Store promotional text to `promotionalTextLaunch` in
+    `docs/release/app-store-metadata.json`;
+  - set the website's `VITE_PLUS_LAUNCH_PRICE_UNTIL` to the last New Zealand
+    date of the launch price (see [website download](website-download.md)).
+
+  After the 14 days, switch the promotional text back. The website badge ends
+  by itself on the day after that date. Check the live App Store price the
+  morning the launch price ends.
+- **Known limit:** like a refund, a family member who leaves the family group
+  keeps the cached unlock on devices that already have it. New installs follow
+  StoreKit's current entitlements.
+
+The free trial follows App Review guideline 3.1.1 for apps without subscriptions: a NZ$0 non-consumable whose name states the trial length ("7-day Trial"). Before the trial starts, the Plus page states its duration, the features that lock when it ends, and the one-time App Store price, and says the trial costs nothing and does not renew. Give both products localized display names and descriptions (English and Simplified Chinese), a review screenshot of the Plus page, and complete the Paid Apps agreement, tax and banking details.
 
 How the entitlement works:
 
@@ -65,7 +97,7 @@ flutter test
 
 `flutter run -d web-server --target tool/plus_preview.dart` renders the actual Flutter Plus and Trips widgets with clearly labeled sample data for visual checks. It cannot process purchases. `test/unlock_store_test.dart` and `test/plus_page_test.dart` use a StoreKit double to cover the trial window, restored trial dates, clock rollback, purchase, restore, cancellation, offline use and legacy server Plus; these checks are not a real Apple payment test.
 
-After the two products exist, validate on a signed iPhone/TestFlight build with an Apple sandbox tester: the localized NZ$19.99 price, starting the trial (no charge), the trial status (sandbox does not shorten a trial built on a non-consumable, so check the days-left count rather than waiting a week), buying the unlock, cancelling the payment sheet, deleting and reinstalling then **Restore purchases**, and using Plus in flight mode. Test Stripe separately with test Checkout and signed webhook retries before enabling live mode.
+After the two products exist, validate on a signed iPhone/TestFlight build with an Apple sandbox tester: the localized price (NZ$9.99 during the launch window, otherwise NZ$19.99), a Family Sharing member restoring Plus on their own Apple ID, starting the trial (no charge), the trial status (sandbox does not shorten a trial built on a non-consumable, so check the days-left count rather than waiting a week), buying the unlock, cancelling the payment sheet, deleting and reinstalling then **Restore purchases**, and using Plus in flight mode. Test Stripe separately with test Checkout and signed webhook retries before enabling live mode.
 
 Before App Store submission, set the application's privacy-policy URL and in-app purchase metadata in App Store Connect. The native page links Apple's standard EULA and the localized public privacy, terms and support pages at `https://waybi.co/privacy/`, `/terms/` and `/support/` (with `/zh/` equivalents). This change does not submit the application or configure merchant accounts.
 

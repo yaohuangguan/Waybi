@@ -44,6 +44,26 @@ it('marketing leads with camera navigation and puts both app downloads right aft
   expect(document.querySelector<HTMLAnchorElement>('a.friends-store-button')?.href).toContain('/id654321');
   expect(document.querySelector('.hero-actions a.button')?.getAttribute('href')).toBe('#download');
 });
+it('marketing shows the Plus launch price only while the store listing is live and the window is open', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2027-01-10T00:00:00Z'));
+  vi.stubEnv('VITE_PLUS_LAUNCH_PRICE_UNTIL','2027-01-20');
+  await import('../src/marketing');
+  expect(document.querySelector('.launch-badge')).toBeNull();
+  expect(document.querySelector('.promise-strip')?.textContent).toContain('NZ$19.99');
+  vi.resetModules();
+  vi.stubEnv('VITE_APP_STORE_URL','https://apps.apple.com/nz/app/waybi/id123456');
+  await import('../src/marketing');
+  expect(document.querySelector('.launch-badge')?.textContent).toBe('Launch price NZ$9.99 until 20 January, then NZ$19.99');
+  expect(document.querySelector('.promise-strip')?.textContent).toContain('NZ$9.99');
+  expect(document.querySelector('#faq')?.textContent).toContain('Family Sharing');
+  expect(document.body.innerHTML).not.toContain('{price}');
+  vi.resetModules();
+  vi.setSystemTime(new Date('2027-01-21T00:00:00Z'));
+  await import('../src/marketing');
+  expect(document.querySelector('.launch-badge')).toBeNull();
+  expect(document.querySelector('.app-card-waybi')?.textContent).toContain('NZ$19.99 once');
+});
 it('router displays a recoverable page when the selected surface cannot load', async () => {
   vi.doMock('../src/marketing',()=>{throw new Error('offline bundle');});
   vi.spyOn(console,'error').mockImplementation(()=>{});

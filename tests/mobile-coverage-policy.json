@@ -8,11 +8,6 @@
       "minimumLinePercent": 90
     },
     {
-      "root": "apps/friends",
-      "report": "apps/friends/coverage/lcov.info",
-      "minimumLinePercent": 90
-    },
-    {
       "root": "packages/waybi_friends",
       "report": "packages/waybi_friends/coverage/lcov.info",
       "minimumLinePercent": 90
@@ -494,9 +489,6 @@
       "kind": "declarations",
       "reason": "Public export barrel; exported models and SDK are tested individually.",
       "sha256": "7afb589b4113bf1c8b6d698a146dc0e19646a513b5cd0deed8e9fc49044a9977"
-    },
-    "apps/friends/lib/main.dart": {
-      "minimumLinePercent": 100
     }
   }
 }

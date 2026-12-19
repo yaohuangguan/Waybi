@@ -489,9 +489,8 @@
     },
     {
       "id": "friends-standalone-app",
-      "label": "Standalone Waybi & Friends iPhone app (co.waybi.friends) without prototype shortcuts, following the device language",
+      "label": "Waybi & Friends app shell (WaybiFriendsApp) without prototype shortcuts, following the device language; the standalone iPhone app now lives in yaohuangguan/waybi-friends",
       "tests": [
-        "apps/friends/test/widget_test.dart",
         "packages/waybi_friends/test/friends_app_test.dart"
       ]
     }

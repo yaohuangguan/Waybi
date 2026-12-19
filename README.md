@@ -158,14 +158,14 @@ A parking-assisted journey can be handled as:
 ```text
 apps/
   mobile/      Flutter iOS / Android navigation app
-  friends/     standalone Waybi & Friends iPhone app (co.waybi.friends)
   server/      Cloudflare Worker API and scheduled jobs
   web/         Vite PWA
 
 packages/
   core/        shared route / camera geometry logic
   contracts/   HTTP API contract
-  waybi_friends/ companion room shared by the navigation and Friends apps
+  waybi_friends/ companion room embedded in the navigation app (the standalone
+                 Waybi & Friends app lives in yaohuangguan/waybi-friends)
 
 migrations/    Cloudflare D1 migrations
 scripts/       data import and mobile development helpers

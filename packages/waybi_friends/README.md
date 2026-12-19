@@ -1,8 +1,9 @@
 # Waybi & Friends
 
-A shared Flutter companion room used by the Waybi navigation app, the
-standalone Waybi & Friends iPhone app (`apps/friends`) and the earlier
-Waybi's Way Home prototype.
+A shared Flutter companion room used by the Waybi navigation app and the
+earlier Waybi's Way Home prototype. The standalone Waybi & Friends iPhone app
+moved to its own repository, yaohuangguan/waybi-friends, with this package's
+history; new companion work happens there.
 
 ## Experience
 
@@ -21,7 +22,7 @@ Add `FriendsEntry(chinese: appLanguage == 'zh')` to the profile page, or open
 `FriendsPage(language: appLanguage)` directly. The embedded page has a back
 button and Journal / Bag actions. It does not add a navigation tab.
 
-The App Store app (`apps/friends`) uses `WaybiFriendsApp`: the Home / Journal /
+The standalone app (in yaohuangguan/waybi-friends) uses `WaybiFriendsApp`: the Home / Journal /
 Bag navigation without the prototype's "Bring home" shortcut. The prototype's
 `WaybisWayHomeApp` keeps that shortcut. Both use the `waybis_way_home_v1` save,
 and an older save under that key is upgraded in place. Waybi's embedded page

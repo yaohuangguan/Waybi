@@ -361,7 +361,8 @@
         "packages/waybi_friends/test/room_life_test.dart",
         "packages/waybi_friends/test/account_erasure_test.dart",
         "packages/waybi_friends/test/souvenir_painter_test.dart",
-        "packages/waybi_friends/test/keepsake_interactions_test.dart"
+        "packages/waybi_friends/test/keepsake_interactions_test.dart",
+        "packages/waybi_friends/test/friends_app_test.dart"
       ]
     },
     {
@@ -484,6 +485,14 @@
       "label": "Small-screen bilingual attribution, source links and unsafe-photo-link guards",
       "tests": [
         "apps/mobile/test/place_sources_interactions_test.dart"
+      ]
+    },
+    {
+      "id": "friends-standalone-app",
+      "label": "Standalone Waybi & Friends iPhone app (co.waybi.friends) without prototype shortcuts, following the device language",
+      "tests": [
+        "apps/friends/test/widget_test.dart",
+        "packages/waybi_friends/test/friends_app_test.dart"
       ]
     }
   ]

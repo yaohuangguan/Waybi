@@ -1,0 +1,26 @@
+name: waybi_friends_app
+description: Waybi & Friends, the standalone companion game for iPhone.
+publish_to: none
+
+# CFBundleShortVersionString+CFBundleVersion. Raise the build number for every
+# TestFlight upload.
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  waybi_friends:
+    path: ../../packages/waybi_friends
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+  shared_preferences: ^2.5.3
+
+flutter:
+  uses-material-design: true

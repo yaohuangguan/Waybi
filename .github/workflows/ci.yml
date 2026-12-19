@@ -47,6 +47,12 @@ jobs:
           flutter pub get
           flutter analyze
           flutter test --coverage --concurrency=2
+      - name: Analyze and test the standalone Waybi & Friends app
+        working-directory: apps/friends
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test --coverage --concurrency=2
       - name: Analyze and test reusable waybi_map package
         working-directory: packages/waybi_map
         run: |
@@ -65,6 +71,7 @@ jobs:
           name: mobile-test-coverage
           path: |
             apps/mobile/coverage/lcov.info
+            apps/friends/coverage/lcov.info
             packages/waybi_friends/coverage/lcov.info
             packages/waybi_map/coverage/lcov.info
             coverage/mobile-inventory.json
@@ -98,6 +105,11 @@ jobs:
           retention-days: 1
           compression-level: 0
           if-no-files-found: error
+      - name: Build the standalone Waybi & Friends app for iOS (unsigned)
+        working-directory: apps/friends
+        run: |
+          flutter pub get
+          flutter build ios --release --no-codesign
 
   android-compile:
     if: github.event_name == 'pull_request'

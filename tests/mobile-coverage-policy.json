@@ -8,6 +8,11 @@
       "minimumLinePercent": 90
     },
     {
+      "root": "apps/friends",
+      "report": "apps/friends/coverage/lcov.info",
+      "minimumLinePercent": 90
+    },
+    {
       "root": "packages/waybi_friends",
       "report": "packages/waybi_friends/coverage/lcov.info",
       "minimumLinePercent": 90
@@ -456,7 +461,7 @@
     "packages/waybi_friends/lib/waybi_friends.dart": {
       "kind": "declarations",
       "reason": "Public export barrel; exported components are tested individually.",
-      "sha256": "8e889d5ca672014e542353c300097dbba1089778b917123d5430bb74c192d10f"
+      "sha256": "ff66ae91af48d0bce40c188bdb352e4b682a4a8764fabcaa91b17a71e1c2176b"
     },
     "packages/waybi_map/lib/src/geometry.dart": {
       "minimumLinePercent": 80
@@ -489,6 +494,9 @@
       "kind": "declarations",
       "reason": "Public export barrel; exported models and SDK are tested individually.",
       "sha256": "7afb589b4113bf1c8b6d698a146dc0e19646a513b5cd0deed8e9fc49044a9977"
+    },
+    "apps/friends/lib/main.dart": {
+      "minimumLinePercent": 100
     }
   }
 }

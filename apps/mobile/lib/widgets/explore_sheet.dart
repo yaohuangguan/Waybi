@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../domain/geo_math.dart';
 import '../domain/map_provider.dart';
+import '../drive/navigation_language.dart';
 import '../providers/provider_contracts.dart';
 
 abstract interface class DetourEstimator {
@@ -154,9 +155,7 @@ class _ExploreSheetState extends State<ExploreSheet> {
       place.location.latitude,
       place.location.longitude,
     );
-    return metres < 1000
-        ? '${metres.round()} m'
-        : '${(metres / 1000).toStringAsFixed(1)} km';
+    return navigationMetres(metres, widget.language);
   }
 
   bool _nearRoute(PlaceSummary place) {

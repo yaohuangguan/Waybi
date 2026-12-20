@@ -18,11 +18,9 @@ import 'navigation_maneuver_icon.dart';
 const _ink = WaybiColors.darkOcean;
 const _accent = WaybiColors.sky;
 
-String navigationDistanceLabel(num? metres) {
+String navigationDistanceLabel(num? metres, [String language = 'en']) {
   if (metres == null || !metres.isFinite) return '—';
-  final safe = metres < 0 ? 0 : metres;
-  if (safe >= 1000) return '${(safe / 1000).toStringAsFixed(1)} km';
-  return '${safe.round()} m';
+  return navigationMetres(metres, language);
 }
 
 class NavigationLane {

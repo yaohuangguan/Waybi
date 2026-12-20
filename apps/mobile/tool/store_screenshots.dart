@@ -179,13 +179,12 @@ class _Track {
 }
 
 /// Where along the route the vehicle sits, and what the drive engine knows.
-typedef _Position =
-    double? Function(
-      RouteOption route,
-      _Track track,
-      _ShotData data,
-      DriveEngine engine,
-    );
+typedef _Position = double? Function(
+  RouteOption route,
+  _Track track,
+  _ShotData data,
+  DriveEngine engine,
+);
 
 class _ShotData {
   const _ShotData(this.cameras, this.lanes);
@@ -264,7 +263,9 @@ double? _laneTurnAhead(
 
 double? _stepAlong(RouteStepInfo step, RouteOption route) =>
     step.alongRouteMeters ??
-    const RouteCameraMatcher().project(step.location, route.points)?.alongMeters;
+    const RouteCameraMatcher()
+        .project(step.location, route.points)
+        ?.alongMeters;
 
 /// The viewport that shows [points] inside the part of the screen that
 /// [padding] leaves visible (MapLibre's 512-point Web Mercator world).
@@ -295,8 +296,7 @@ MapViewportState _fitViewport(
   final world = 512 * math.pow(2, zoom);
   // Shift the camera centre so the bounds sit in the visible window.
   final centreX =
-      (west + east) / 2 -
-      (padding.left + width / 2 - screen.width / 2) / world;
+      (west + east) / 2 - (padding.left + width / 2 - screen.width / 2) / world;
   final centreY =
       (north + south) / 2 -
       (padding.top + height / 2 - screen.height / 2) / world;

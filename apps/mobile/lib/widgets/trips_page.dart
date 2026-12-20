@@ -910,7 +910,7 @@ class _TripsPageState extends State<TripsPage> {
               _TripInsightStat(
                 label: _text('Distance', '距离'),
                 value:
-                    '${distanceKm.toStringAsFixed(distanceKm < 100 ? 1 : 0)} km',
+                    '${distanceKm.toStringAsFixed(distanceKm < 100 ? 1 : 0)} ${_text('km', '公里')}',
               ),
               _TripInsightStat(
                 label: _text('Travel time', '出行时间'),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../domain/transit_lane.dart';
+import '../drive/navigation_language.dart';
 import '../theme/waybi_theme.dart';
 
 class NavigationTransitAlert extends StatelessWidget {
@@ -22,7 +23,7 @@ class NavigationTransitAlert extends StatelessWidget {
         : lane.label(language);
     final distance = notice.distanceMeters <= 5
         ? (zh ? '当前路段' : 'This section')
-        : '${notice.distanceMeters.round()} m';
+        : navigationMetres(notice.distanceMeters, language);
     return Semantics(
       container: true,
       child: Container(

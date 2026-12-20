@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../domain/geo_math.dart';
 import '../domain/map_provider.dart';
+import '../drive/navigation_language.dart';
 import 'waybi_bird.dart';
 
 String companionName(LocationMarkerStyle marker) => switch (marker) {
@@ -132,9 +133,7 @@ class _CompanionSearchPromptState extends State<CompanionSearchPrompt>
       point.latitude,
       point.longitude,
     );
-    return metres < 1000
-        ? '${metres.round()} m'
-        : '${(metres / 1000).toStringAsFixed(1)} km';
+    return navigationMetres(metres, widget.language);
   }
 
   void _select(PlaceCandidate candidate) {

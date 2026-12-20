@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 
 import '../data/api_config.dart';
 import '../domain/geo_math.dart';
+import '../drive/navigation_language.dart';
 
 class DestinationSuggestion {
   const DestinationSuggestion({
@@ -86,11 +87,11 @@ class _ExploreSearchState extends State<ExploreSearch> {
       result.location.latitude,
       result.location.longitude,
     );
-    if (metres < 1000) return '${metres.round()} m';
-    final kilometres = metres / 1000;
-    return kilometres < 10
-        ? '${kilometres.toStringAsFixed(1)} km'
-        : '${kilometres.round()} km';
+    return navigationMetres(
+      metres,
+      widget.language,
+      wholeKilometresFrom: 10000,
+    );
   }
 
   @override

@@ -445,6 +445,7 @@ void main() {
         );
         expect(find.text(peak.label(language)), findsOneWidget);
         expect(find.text(notice.instruction(language)), findsOneWidget);
+        expect(find.text(language == 'zh' ? '100 米' : '100 m'), findsOneWidget);
         expect(
           notice.speech(language),
           contains(language == 'zh' ? '周一至周五' : 'Monday to Friday'),

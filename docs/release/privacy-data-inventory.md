@@ -40,6 +40,44 @@ do not claim every recovery copy disappears immediately.
 Owner decisions still needed: legal operator name; initial regions; monetization;
 actual final SDK data practices; exact retention of support/hosting backups.
 
+## App Store Connect answers for 1.0 (entered 2026-12-20)
+
+These are the App Privacy answers entered in App Store Connect for Waybi 1.0.0.
+They combine Waybi's own data flows (the table above) with the privacy
+manifests bundled in the SDKs of this build: Google Sign-In, Google Maps SDK
+and Google Navigation SDK (read from each package's `PrivacyInfo.xcprivacy`).
+MapLibre, AppAuth, GTM session fetcher, Promises and GoogleUtilities declare
+no collected data. Where an SDK declares a type, it is disclosed even if Waybi
+does not use that part of the SDK.
+
+Tracking: **No** for every type (no data is used for tracking and there is no
+App Tracking Transparency prompt).
+
+| App Store Connect type | Linked to the user | Purposes | Why |
+| --- | --- | --- | --- |
+| Contact Info → Name | Yes | App Functionality | Optional display name; Google Sign-In |
+| Contact Info → Email Address | Yes | App Functionality | Account; Google Sign-In; support |
+| Contact Info → Phone Number | Yes | App Functionality | Declared by Google Sign-In's manifest |
+| Location → Precise Location | Yes | App Functionality, Analytics | Search and routing requests, saved places and trips, road reports; Google Navigation SDK |
+| Location → Coarse Location | Yes | App Functionality | Google Sign-In |
+| User Content → Customer Support | Yes | App Functionality | Support emails |
+| User Content → Other User Content | Yes | App Functionality | Notes, place reviews, road reports, journal backup |
+| Identifiers → User ID | Yes | App Functionality, Analytics | Account ID; Google Sign-In |
+| Identifiers → Device ID | Yes | App Functionality, Analytics | Google Maps and Navigation SDKs |
+| Usage Data → Product Interaction | No | Analytics | Google Maps and Navigation SDKs |
+| Usage Data → Other Usage Data | Yes | App Functionality, Analytics | API quota counters; Google Sign-In |
+| Diagnostics → Crash Data | No | App Functionality, Analytics | Google Maps and Navigation SDKs |
+| Diagnostics → Performance Data | No | Analytics | Google Maps and Navigation SDKs |
+| Other Data → Other Data Types | Yes | App Functionality, Analytics | Google SDKs |
+
+Not collected: purchases (StoreKit verifies on the device and no Waybi server
+sees iOS transactions), audio (custom voice clips never leave the device),
+contacts, health, financial info, browsing and search history (recent searches are kept only on the device,
+`SearchHistoryStore`; search text is sent to answer the request), sensitive info.
+
+Re-check this table when an SDK is updated or added: compare the new
+`PrivacyInfo.xcprivacy` files with it before each release.
+
 Official guidance: [App Privacy details](https://developer.apple.com/app-store/app-privacy-details/),
 [Apple privacy review rules](https://developer.apple.com/app-store/review/guidelines/#privacy),
 [NZ collection transparency](https://www.privacy.org.nz/responsibilities/collecting/).

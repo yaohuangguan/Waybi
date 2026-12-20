@@ -51,10 +51,13 @@ unverified until the products are configured.
 ## Screenshot plan
 
 Capture the actual final candidate: map/search, route choices, active navigation,
-Trips, and Waybi & Friends. Use public example places rather than private Home
-or Work. Prepare English and Simplified Chinese views. The project currently
-supports iPhone and iPad; either validate/capture iPad or make an explicit device
-support decision before submission. Screenshots are pending, not fabricated.
+Trips and the Plus page (see the screenshot script in
+[positioning-nz-camera-navigation.md](../positioning-nz-camera-navigation.md)).
+Use public example places rather than private Home or Work. Prepare English and
+Simplified Chinese views. Version 1.0 is iPhone only (`TARGETED_DEVICE_FAMILY = 1`),
+so only 6.9" iPhone screenshots are needed; iPad can be added in a later version,
+while an app that once supported iPad cannot drop it. Screenshots are pending,
+not fabricated.
 
 ## Deferred until the developer account is ready
 

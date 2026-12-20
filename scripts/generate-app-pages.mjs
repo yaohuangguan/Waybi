@@ -3,7 +3,7 @@
 // Sources live in apps/web/content/apps/<slug>/: app.json for the landing page and
 // privacy.md / support.md copied from the app's own repository (its release/ folder).
 // App Store Connect points each app's privacy, support and marketing URLs at these pages.
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { access, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -15,9 +15,13 @@ const site = 'https://waybi.co';
 const esc = (value) => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 const hasCjk = (text) => /[\u3400-\u9fff]/.test(text);
 
-// Inline markdown: **bold**, *italic*, [text](url) and bare support@waybi.co.
+// GitHub-style heading anchors, so links such as "#clover-识字-隐私政策" in the source work.
+const anchor = (text) => text.toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').trim().replace(/\s+/g, '-');
+
+// Inline markdown: `code`, **bold**, *italic*, [text](url) and bare support@waybi.co.
 function inline(text) {
   return esc(text)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, href) => `<a href="${href}">${label}</a>`)
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/(^|[^*])\*([^*]+?)\*/g, '$1<em>$2</em>')
@@ -51,7 +55,7 @@ function renderMarkdown(markdown) {
           h1 = text;
           continue;
         }
-        out.push(`<h${level} id="${esc(text.replace(/\s+/g, '-'))}">${inline(text)}</h${level}>`);
+        out.push(`<h${level} id="${esc(anchor(text))}">${inline(text)}</h${level}>`);
       } else if (/^-\s+/.test(line)) {
         if (paragraph.length) flush();
         list.push(line.replace(/^-\s+/, ''));
@@ -121,12 +125,20 @@ function landingPage(app) {
   });
 }
 
-async function policyPage(app, kind) {
-  const meta = app[kind];
+// A page rendered from <kind>.md. Extra pages (app.pages) can list files that sit next
+// to the page in apps/web/public/<slug>/<kind>/, such as licence texts; they are linked
+// at the end of the page and must exist.
+async function policyPage(app, kind, meta = app[kind]) {
   const markdown = await readFile(path.join(contentRoot, app.slug, `${kind}.md`), 'utf8');
   const { h1, html } = renderMarkdown(markdown);
   const canonical = `${site}/${app.slug}/${kind}/`;
-  const body = `<p class="eyebrow">${esc(app.name.toUpperCase())} · ${kind === 'privacy' ? 'PRIVACY' : 'HELP'}</p><h1>${inline(h1)}</h1><a class="contact" href="mailto:${email}">${email} <span aria-hidden="true">↗</span></a>${html}<p class="updated">Last updated: <time datetime="${app.updated}">${app.updated}</time></p>`;
+  const eyebrow = meta.eyebrow || (kind === 'privacy' ? 'PRIVACY' : 'HELP');
+  let files = '';
+  if (meta.files?.length) {
+    for (const file of meta.files) await access(path.join(publicRoot, app.slug, kind, file));
+    files = `<h2 id="files">Files · 文件</h2><ul>${meta.files.map((file) => `<li><a href="/${app.slug}/${kind}/${file}"><code>${esc(file)}</code></a></li>`).join('')}</ul>`;
+  }
+  const body = `<p class="eyebrow">${esc(app.name.toUpperCase())} · ${esc(eyebrow)}</p><h1>${inline(h1)}</h1><a class="contact" href="mailto:${email}">${email} <span aria-hidden="true">↗</span></a>${html}${files}<p class="updated">Last updated: <time datetime="${app.updated}">${app.updated}</time></p>`;
   return shell({ app, kind, title: meta.title, description: meta.description, canonical, body });
 }
 
@@ -140,6 +152,7 @@ for (const entry of await readdir(contentRoot, { withFileTypes: true })) {
     ['privacy/', await policyPage(app, 'privacy')],
     ['support/', await policyPage(app, 'support')],
   ];
+  for (const [kind, meta] of Object.entries(app.pages || {})) pages.push([`${kind}/`, await policyPage(app, kind, meta)]);
   for (const [suffix, html] of pages) {
     const directory = path.join(publicRoot, app.slug, suffix);
     await mkdir(directory, { recursive: true });

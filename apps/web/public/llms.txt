@@ -17,6 +17,7 @@ Core navigation includes place search, route planning, route alternatives, voice
 - New Zealand navigation: https://waybi.co/new-zealand-navigation/
 - NZ safety-camera navigation: https://waybi.co/safety-camera-navigation/
 - Waybi & Friends: https://waybi.co/waybi-friends/
+- Clover 识字 (Chinese characters for children aged 3 to 8): https://waybi.co/clover/
 - Waybi Road Code (NZ learner licence theory test practice in English and Chinese): https://waybi.co/road-code/
 - Route Watch: https://waybi.co/route-watch/
 - Chinese overview: https://waybi.co/zh/

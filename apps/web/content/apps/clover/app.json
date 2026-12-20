@@ -1,0 +1,56 @@
+{
+  "slug": "clover",
+  "name": "Clover 识字",
+  "appStoreName": "Clover 识字: Chinese for Kids",
+  "appStoreId": "6849664337",
+  "appStoreLive": false,
+  "updated": "2026-12-20",
+  "category": "EducationalApplication",
+  "landing": {
+    "title": "Clover 识字: Chinese characters for kids, 5 a day",
+    "description": "Clover the cat helps children aged 3 to 8 learn to read and write Chinese characters, five a day: hear it, watch the strokes, trace it and play.",
+    "eyebrow": "CLOVER 识字 · CHINESE FOR KIDS",
+    "h1": "Learn Chinese characters with Clover, five a day.",
+    "intro": "Clover the cat helps children aged 3 to 8 learn to read the Chinese characters they hear at home. Made for overseas Chinese families, Clover 识字 turns a few minutes a day into a small, happy routine.",
+    "availability": "Coming soon to the App Store for iPhone and iPad.",
+    "availabilityLive": "Download Clover 识字 on the App Store",
+    "shots": [
+      { "src": "/clover/home-en.jpg", "alt": "Home screen: today's five new characters, the levels and the child's characters so far" },
+      { "src": "/clover/trace-en.jpg", "alt": "Tracing the character 花 with a finger" },
+      { "src": "/clover/meet-zh.jpg", "alt": "Meeting the character 花 in Chinese, with its picture, pinyin and two words" }
+    ],
+    "sections": [
+      ["Every day with Clover", "Meet each new character: a big brush-style glyph, a picture, its pinyin, an English meaning, two everyday words and the sound. Watch the stroke order one stroke at a time, then trace it with a finger while Clover checks each stroke's position and direction. A quick game and well-timed reviews help it stick."],
+      ["300 characters in 10 levels", "From 一 二 三 and 人 口 大 to family, nature, colours, food, animals, school and feelings: the high-frequency characters young readers meet first, each with two kid-friendly words."],
+      ["For grown-ups", "Behind a parental gate you'll find your child's progress by level, their streak, and settings for language, reading speed, pinyin and English. A check-in card of today's characters can be shared with family; it never shows your child's name or photo."],
+      ["Safe for children", "No ads and no third-party analytics. No accounts, and no personal information collected. Progress stays on the device. Purchases, links and the share sheet sit behind a parental gate. Level 1 (30 characters) is free; Clover Pro opens all 300 characters."]
+    ],
+    "zh": {
+      "h2": "和 Clover 一起认汉字，每天 5 个",
+      "intro": "小猫 Clover 陪 3 到 8 岁的孩子认汉字。专为海外华人家庭设计：每天几分钟，把识字变成开心的小习惯。",
+      "sections": [
+        ["每天和 Clover 一起", "认识新字：大大的毛笔字、小图片、拼音、英文意思、两个常用词和读音。一笔一画看笔顺，再用手指描一描，Clover 会检查每一笔的位置和方向。小游戏加上科学复习，记得更牢。"],
+        ["10 个关卡，300 个常用字", "从“一二三”“人口大”，到家人、自然、颜色、食物、动物、上学和心情，都是孩子最先遇到的高频字，每个字配两个孩子熟悉的词。"],
+        ["给孩子的安心", "没有广告，没有第三方统计；不需要注册，不收集任何个人信息；学习记录只保存在这台设备上；购买、外部链接和分享都在家长验证之后。第一关（30 个字）免费，订阅 Clover 会员解锁全部 300 个字。"]
+      ],
+      "note": "Clover 识字 的笔顺数据来自 Make Me a Hanzi，按 Arphic Public License 发布，详见[笔顺数据页](/clover/stroke-data/)。"
+    },
+    "note": "Stroke data comes from Make Me a Hanzi under the Arphic Public License; see the [stroke data page](/clover/stroke-data/) for the files and licence."
+  },
+  "privacy": {
+    "title": "Privacy policy · Clover 识字",
+    "description": "Clover 识字 collects no personal information about your child: no account, ads, analytics or tracking. Learning progress stays on your device."
+  },
+  "support": {
+    "title": "Support · Clover 识字",
+    "description": "Help with Clover 识字: lessons, tracing, the parental gate, Clover Pro subscriptions, restoring purchases, refunds and resetting progress."
+  },
+  "pages": {
+    "stroke-data": {
+      "title": "Stroke data · Clover 识字",
+      "description": "The stroke outlines and medians Clover 识字 uses, from Make Me a Hanzi, published with the Arphic Public License they are distributed under.",
+      "eyebrow": "STROKE DATA",
+      "files": ["strokes.json", "ARPHICPL.TXT"]
+    }
+  }
+}

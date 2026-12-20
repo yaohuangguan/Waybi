@@ -17,6 +17,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:waybi_mobile/data/camera_repository.dart';
+import 'package:waybi_mobile/data/speed_limit_repository.dart';
 import 'package:waybi_mobile/data/transit_lane_repository.dart';
 import 'package:waybi_mobile/data/unlock_store.dart';
 import 'package:waybi_mobile/domain/geo_math.dart';
@@ -51,20 +52,15 @@ class _Place {
 
 const _skyTower = _Place('Sky Tower', '天空塔', GeoPoint(-36.84846, 174.76218));
 const _thames = _Place('Thames', '泰晤士镇', GeoPoint(-37.13825, 175.54063));
-const _mtRoskill = _Place(
-  'Mt Roskill',
-  '罗斯基尔山',
-  GeoPoint(-36.91304, 174.73899),
+const _takapuna = _Place(
+  'Takapuna Beach',
+  '塔卡普纳海滩',
+  GeoPoint(-36.78710, 174.77370),
 );
-const _townHall = _Place(
-  'Auckland Town Hall',
-  '奥克兰市政厅',
-  GeoPoint(-36.85282, 174.76386),
-);
-const _hamiltonGardens = _Place(
-  'Hamilton Gardens',
-  '汉密尔顿花园',
-  GeoPoint(-37.80549, 175.30675),
+const _britomart = _Place(
+  'Britomart',
+  '布里托马特交通中心',
+  GeoPoint(-36.84430, 174.76760),
 );
 const _ponsonby = _Place('Ponsonby', '庞森比', GeoPoint(-36.85676, 174.74621));
 const _museum = _Place(
@@ -117,8 +113,8 @@ class StoreShotApp extends StatelessWidget {
       ),
       2 => _NavigationShot(
         language: language,
-        origin: _mtRoskill,
-        destination: _townHall,
+        origin: _takapuna,
+        destination: _britomart,
         speedKph: 41,
         speedLimitKph: 50,
         position: _busLaneAhead,
@@ -222,29 +218,28 @@ double? _cameraAhead(
   return null;
 }
 
-/// 140 m before a Dominion Road bus lane, preferring one well past the
-/// roundabout at the start of the road.
+/// 140 m before the Fanshawe Street bus lane into the city centre. It runs
+/// at all hours, so the alert is one the app shows at any capture time.
 double? _busLaneAhead(
   RouteOption route,
   _Track track,
   _ShotData data,
   DriveEngine engine,
 ) {
-  final dominion = [
-    for (final match in matchTransitLanes(route, data.lanes))
-      if (match.lane.roadName == 'Dominion Road' && match.startMeters >= 400)
-        match,
-  ];
-  if (dominion.isEmpty) return null;
-  final match = dominion.firstWhere(
-    (match) => match.startMeters >= 1500,
-    orElse: () => dominion.first,
-  );
-  engine.upcomingTransitLane = TransitLaneNotice(
-    match: match,
-    distanceMeters: 140,
-  );
-  return match.startMeters - 140;
+  final now = DateTime.now();
+  for (final match in matchTransitLanes(route, data.lanes)) {
+    if (match.lane.roadName != 'Fanshawe Street' ||
+        match.startMeters < 1500 ||
+        match.lane.schedule.activeAt(now) != true) {
+      continue;
+    }
+    engine.upcomingTransitLane = TransitLaneNotice(
+      match: match,
+      distanceMeters: 140,
+    );
+    return match.startMeters - 140;
+  }
+  return null;
 }
 
 /// 160 m before the first turn that has lane guidance.
@@ -369,9 +364,17 @@ class _NavigationShotState extends State<_NavigationShot> {
       final line = _Track(chosen.points);
       final position = widget.position(chosen, line, loaded, engine);
       if (position == null) throw StateError('No scene position on route');
+      // The posted limit at that point, from the NZTA speed limit register.
+      final at = line.at(position);
+      final limit =
+          (await SpeedLimitRepository().fetch(
+            latitude: at.latitude,
+            longitude: at.longitude,
+          )).speedLimitKph ??
+          widget.speedLimitKph;
       engine
-        ..speedKph = widget.speedKph
-        ..speedLimitKph = widget.speedLimitKph
+        ..speedKph = math.min(widget.speedKph, limit - 4.0)
+        ..speedLimitKph = limit
         ..routeCameras = [
           for (final match in const RouteCameraMatcher().match(
             chosen,
@@ -412,7 +415,7 @@ class _NavigationShotState extends State<_NavigationShot> {
         camera.update(
           location: line.at(along),
           heading: line.headingAt(along),
-          speedKph: widget.speedKph,
+          speedKph: engine.speedKph,
           mode: WaybiTravelMode.drive,
           visibleHeight: height - top - bottom,
           distanceToStep: _stepMeters,
@@ -543,7 +546,7 @@ class _NavigationShotState extends State<_NavigationShot> {
   }
 }
 
-/// Route preview with the Journey Brief: Sky Tower to Hamilton Gardens.
+/// Route preview with the Journey Brief: Sky Tower to Thames.
 class _JourneyBriefShot extends StatefulWidget {
   const _JourneyBriefShot({required this.language});
   final String language;
@@ -572,7 +575,7 @@ class _JourneyBriefShotState extends State<_JourneyBriefShot> {
       final routes = await IndependentRoutingProvider(useWaybiProxy: true)
           .route(
             origin: _skyTower.location,
-            destination: _hamiltonGardens.location,
+            destination: _thames.location,
             language: widget.language,
             mode: WaybiTravelMode.drive,
           );
@@ -686,7 +689,7 @@ class _JourneyBriefShotState extends State<_JourneyBriefShot> {
             child: KeyedSubtree(
               key: sheetKey,
               child: RoutePreviewSheet(
-                destinationTitle: _hamiltonGardens.title(widget.language),
+                destinationTitle: _thames.title(widget.language),
                 originTitle: _skyTower.title(widget.language),
                 plan: routes,
                 selectedMode: WaybiTravelMode.drive,

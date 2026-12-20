@@ -241,12 +241,16 @@ async function availability() {
   log("[availability]");
   try { const a = await get(`/apps/${appId}/appAvailabilityV2`); if (a.data) { log("  availability exists"); return; } } catch (e) { if (e.status !== 404) throw e; }
   const territories = await all("/territories?limit=200");
-  const ids = cfg.territories && cfg.territories !== "ALL" ? cfg.territories : territories.map((t) => t.id);
   // Apple wants every territory in the request, each marked available or not.
   const allIds = territories.map((t) => t.id);
+  // "territories": ["NZL"] limits sale to those; "territoriesExclude": ["CHN"] sells
+  // everywhere else, including territories Apple adds later; neither means everywhere.
+  const only = cfg.territories && cfg.territories !== "ALL" ? cfg.territories : null;
+  const excluded = cfg.territoriesExclude || [];
+  const ids = only || allIds.filter((t) => !excluded.includes(t));
   await plan(`make available in ${ids.length} of ${allIds.length} territories`, () =>
     asc("POST", `${V2}/appAvailabilities`, {
-      data: { type: "appAvailabilities", attributes: { availableInNewTerritories: !cfg.territories || cfg.territories === "ALL" },
+      data: { type: "appAvailabilities", attributes: { availableInNewTerritories: !only },
         relationships: { app: rel("apps", appId), territoryAvailabilities: { data: allIds.map((t) => ({ type: "territoryAvailabilities", id: `\${${t}}` })) } } },
       included: allIds.map((t) => ({ type: "territoryAvailabilities", id: `\${${t}}`, attributes: { available: ids.includes(t) }, relationships: { territory: rel("territories", t) } })),
     }));

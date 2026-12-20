@@ -125,7 +125,6 @@
   "pending": [
     "Legal operator/copyright name and App Store Connect team details",
     "Public support mailbox forwarding verified end to end",
-    "Actual distribution-build screenshots and device coverage, following the screenshot plan in docs/positioning-nz-camera-navigation.md",
     "Export compliance based on the final binary",
     "Create the Waybi Plus non-consumables: co.waybi.ios.unlock (NZ$19.99, NZ$9.99 launch price for the first 14 days, Family Sharing off until day 15) and co.waybi.ios.unlock.trial7 (NZ$0, 7-day Trial, Family Sharing never); see docs/billing.md",
     "Highest existing App Store Connect build number before upload",

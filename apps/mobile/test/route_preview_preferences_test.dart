@@ -85,7 +85,7 @@ void main() {
     expect(find.text('Shortest'), findsOneWidget);
     expect(find.text('Less traffic'), findsOneWidget);
     expect(find.text('No matched cameras'), findsWidgets);
-    expect(find.text('Load'), findsOneWidget);
+    expect(find.text('Load'), findsNothing);
     expect(find.text('No traffic data'), findsWidgets);
     expect(find.text('Light traffic'), findsNothing);
     expect(find.text('Clear'), findsNothing);
@@ -94,4 +94,106 @@ void main() {
     await tester.pump();
     expect(requestedMode, WaybiTravelMode.transit);
   });
+
+  testWidgets('transit tab says when it is loading or has no route', (
+    tester,
+  ) async {
+    final requested = <WaybiTravelMode>[];
+    Future<void> pump({
+      bool loading = false,
+      bool unavailable = false,
+      bool zh = false,
+    }) => tester.pumpWidget(
+      _sheet(
+        transitLoading: loading,
+        transitUnavailable: unavailable,
+        isChinese: zh,
+        onModeChanged: requested.add,
+      ),
+    );
+
+    await pump();
+    expect(find.text('Loading…'), findsNothing);
+    expect(find.text('No route'), findsNothing);
+    await tester.tap(find.text('Transit'));
+    expect(requested, [WaybiTravelMode.transit]);
+
+    await pump(loading: true);
+    expect(find.text('Loading…'), findsOneWidget);
+    await tester.tap(find.text('Transit'));
+    expect(requested, hasLength(1));
+
+    await pump(unavailable: true);
+    expect(find.text('No route'), findsOneWidget);
+    await tester.tap(find.text('Transit'));
+    expect(requested, hasLength(1));
+
+    await pump(loading: true, zh: true);
+    expect(find.text('加载中…'), findsOneWidget);
+    await pump(unavailable: true, zh: true);
+    expect(find.text('无路线'), findsOneWidget);
+  });
+
+  testWidgets('parking stays out of the brief until there is parking', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_sheet());
+    expect(find.text('Parking'), findsNothing);
+    expect(find.text('No data'), findsNothing);
+    expect(find.text('Nearby parking'), findsNothing);
+
+    await tester.pumpWidget(_sheet(parkingLoading: true));
+    expect(find.text('Parking'), findsOneWidget);
+    expect(find.text('Checking'), findsOneWidget);
+    expect(find.text('Nearby parking'), findsOneWidget);
+
+    await tester.pumpWidget(_sheet(isChinese: true));
+    expect(find.text('停车'), findsNothing);
+    expect(find.text('暂无数据'), findsNothing);
+  });
 }
+
+Widget _sheet({
+  bool transitLoading = false,
+  bool transitUnavailable = false,
+  bool parkingLoading = false,
+  bool isChinese = false,
+  ValueChanged<WaybiTravelMode>? onModeChanged,
+}) => MaterialApp(
+  home: Scaffold(
+    body: SingleChildScrollView(
+      child: RoutePreviewSheet(
+        destinationTitle: 'Thames',
+        originTitle: 'Sky Tower',
+        plan: RoutePlan(
+          options: [makeRoute('only', 5580, 114000)],
+          trafficAvailable: false,
+          provider: 'independent',
+          stopsApplied: 0,
+        ),
+        selectedMode: WaybiTravelMode.drive,
+        selectedRouteId: 'only',
+        busy: false,
+        stopCount: 0,
+        cameraCount: 4,
+        routeCameraSummaries: const {'only': RouteCameraSummary(count: 4)},
+        canRequestTransit: true,
+        canRequestModes: true,
+        transitLoading: transitLoading,
+        transitUnavailable: transitUnavailable,
+        parkingLoading: parkingLoading,
+        isChinese: isChinese,
+        customOrigin: false,
+        onModeChanged: onModeChanged ?? (_) {},
+        onRouteSelected: (_) {},
+        onStart: () {},
+        onAddStop: () {},
+        onSave: () {},
+        isFavorite: false,
+        onFavorite: () {},
+        onReview: () {},
+        onClose: () {},
+      ),
+    ),
+  ),
+);

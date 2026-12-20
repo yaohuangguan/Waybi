@@ -457,6 +457,9 @@ class _MapHomePageState extends State<MapHomePage> with WidgetsBindingObserver {
   ParkingPlace? _selectedParking;
   PlaceSummary? _parkingOriginalPlace;
   bool _parkingLoading = false;
+  // Transit is fetched on demand for the plan on screen; a new plan resets it.
+  RoutePlan? _transitLoadingFor;
+  RoutePlan? _transitUnavailableFor;
   bool _parkingLegFinished = false;
   PlaceSummary? _parkedCarPlace;
   DateTime? _parkedCarAt;
@@ -3438,6 +3441,7 @@ class _MapHomePageState extends State<MapHomePage> with WidgetsBindingObserver {
 
     setState(() {
       _routePreviewLoading = true;
+      _transitLoadingFor = current;
       _message = _text('Calculating public transport…', '正在计算公交路线…');
     });
     try {
@@ -3450,7 +3454,14 @@ class _MapHomePageState extends State<MapHomePage> with WidgetsBindingObserver {
           .forMode(WaybiTravelMode.transit)
           .take(3)
           .toList(growable: false);
-      if (!mounted || transit.isEmpty) return transit;
+      if (!mounted) return transit;
+      if (transit.isEmpty) {
+        setState(() {
+          _transitUnavailableFor = current;
+          _message = null;
+        });
+        return transit;
+      }
       setState(() {
         _routePlan = RoutePlan(
           options: [
@@ -3466,6 +3477,17 @@ class _MapHomePageState extends State<MapHomePage> with WidgetsBindingObserver {
         _message = null;
       });
       return transit;
+    } on NoTransitRouteError {
+      if (mounted) {
+        setState(() {
+          _transitUnavailableFor = current;
+          _message = _text(
+            'No public transport route for this trip.',
+            '这段行程暂无公交路线。',
+          );
+        });
+      }
+      return const [];
     } catch (error) {
       if (mounted) {
         setState(() {
@@ -3477,7 +3499,12 @@ class _MapHomePageState extends State<MapHomePage> with WidgetsBindingObserver {
       }
       return const [];
     } finally {
-      if (mounted) setState(() => _routePreviewLoading = false);
+      if (mounted) {
+        setState(() {
+          _routePreviewLoading = false;
+          if (identical(_transitLoadingFor, current)) _transitLoadingFor = null;
+        });
+      }
     }
   }
 
@@ -6390,6 +6417,13 @@ class _MapHomePageState extends State<MapHomePage> with WidgetsBindingObserver {
                 onRoadEvent: (event) => unawaited(_showRoadEventDetails(event)),
                 canRequestTransit: true,
                 canRequestModes: true,
+                transitLoading:
+                    _transitLoadingFor != null &&
+                    identical(_transitLoadingFor, _routePlan),
+                transitUnavailable: identical(
+                  _transitUnavailableFor,
+                  _routePlan,
+                ),
                 customOrigin: _manualOrigin != null,
                 parkingPlaces: _parkingPlaces,
                 selectedParkingId: _selectedParking?.id,

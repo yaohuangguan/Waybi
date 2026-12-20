@@ -17,6 +17,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:waybi_mobile/data/camera_repository.dart';
+import 'package:waybi_mobile/data/parking_repository.dart';
 import 'package:waybi_mobile/data/speed_limit_repository.dart';
 import 'package:waybi_mobile/data/transit_lane_repository.dart';
 import 'package:waybi_mobile/data/unlock_store.dart';
@@ -34,6 +35,7 @@ import 'package:waybi_mobile/drive/route_camera_matcher.dart';
 import 'package:waybi_mobile/drive/route_display.dart';
 import 'package:waybi_mobile/providers/independent_map_renderer.dart';
 import 'package:waybi_mobile/providers/independent_routing_provider.dart';
+import 'package:waybi_mobile/providers/independent_transit_routing_provider.dart';
 import 'package:waybi_mobile/providers/provider_contracts.dart';
 import 'package:waybi_mobile/theme/waybi_theme.dart';
 import 'package:waybi_mobile/widgets/companion_search_prompt.dart';
@@ -560,6 +562,8 @@ class _JourneyBriefShotState extends State<_JourneyBriefShot> {
   Map<String, RouteCameraSummary> cameras = const {};
   Map<String, RoutePreferenceSummary> preferences = const {};
   List<SafetyCamera> onRoute = const [];
+  List<ParkingPlace> parking = const [];
+  bool noTransit = false;
   MapRenderer? renderer;
   String? error;
 
@@ -572,16 +576,39 @@ class _JourneyBriefShotState extends State<_JourneyBriefShot> {
   Future<void> _load() async {
     try {
       final data = await _ShotData.load();
-      final routes = await IndependentRoutingProvider(useWaybiProxy: true)
+      final drive = await IndependentRoutingProvider(useWaybiProxy: true)
           .route(
             origin: _skyTower.location,
             destination: _thames.location,
             language: widget.language,
             mode: WaybiTravelMode.drive,
           );
+      // Resolve the on-demand transit tab and the parking lookup the same way
+      // the app does, so the brief shows their real answers.
+      var transit = const <RouteOption>[];
+      try {
+        transit = (await IndependentTransitRoutingProvider().route(
+          origin: _skyTower.location,
+          destination: _thames.location,
+          language: widget.language,
+        )).forMode(WaybiTravelMode.transit).take(3).toList();
+      } on NoTransitRouteError {
+        noTransit = true;
+      }
+      final nearby = await ParkingRepository().nearby(
+        destination: _thames.location,
+        allowGoogleFallback: false,
+        language: widget.language,
+      );
+      final routes = RoutePlan(
+        options: [...drive.options, ...transit],
+        trafficAvailable: drive.trafficAvailable,
+        provider: drive.provider,
+        stopsApplied: drive.stopsApplied,
+      );
       final summaries = <String, RouteCameraSummary>{};
       final scores = <String, RoutePreferenceSummary>{};
-      for (final route in routes.options) {
+      for (final route in routes.forMode(WaybiTravelMode.drive)) {
         final matches = const RouteCameraMatcher().match(route, data.cameras);
         summaries[route.id] = RouteCameraSummary(
           count: matches.length,
@@ -600,6 +627,7 @@ class _JourneyBriefShotState extends State<_JourneyBriefShot> {
       }
       setState(() {
         plan = routes;
+        parking = nearby;
         cameras = summaries;
         preferences = scores;
         onRoute = [
@@ -701,6 +729,8 @@ class _JourneyBriefShotState extends State<_JourneyBriefShot> {
                 routePreferenceSummaries: preferences,
                 canRequestTransit: true,
                 canRequestModes: true,
+                transitUnavailable: noTransit,
+                parkingPlaces: parking,
                 customOrigin: true,
                 isChinese: zh,
                 onModeChanged: (_) {},

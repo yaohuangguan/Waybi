@@ -19,6 +19,7 @@ Core navigation includes place search, route planning, route alternatives, voice
 - Waybi & Friends: https://waybi.co/waybi-friends/
 - Clover 识字 (Chinese characters for children aged 3 to 8): https://waybi.co/clover/
 - Waybi Road Code (NZ learner licence theory test practice in English and Chinese): https://waybi.co/road-code/
+- Waybi & Friends: Pet Pals (raise a virtual pet with a partner or friend, with Home Screen and Lock Screen widgets): https://waybi.co/friends/
 - Route Watch: https://waybi.co/route-watch/
 - Chinese overview: https://waybi.co/zh/
 

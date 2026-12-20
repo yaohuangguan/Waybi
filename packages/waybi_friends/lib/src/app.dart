@@ -12,6 +12,7 @@ import 'postcard_dialog.dart';
 import 'room_page.dart';
 import 'theme.dart';
 
+/// The original prototype app, which keeps the "Bring home" shortcut.
 class WaybisWayHomeApp extends StatelessWidget {
   const WaybisWayHomeApp({super.key});
   @override
@@ -25,10 +26,37 @@ class WaybisWayHomeApp extends StatelessWidget {
   );
 }
 
+/// The standalone App Store app. It uses the prototype's save
+/// (`waybis_way_home_v1`) and has no prototype shortcuts.
+class WaybiFriendsApp extends StatelessWidget {
+  const WaybiFriendsApp({super.key, this.controller});
+
+  /// Tests pass a controller with a fixed clock; the app creates its own.
+  final GameController? controller;
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    debugShowCheckedModeBanner: false,
+    title: 'Waybi & Friends',
+    theme: buildWaybiTheme(),
+    supportedLocales: const [Locale('en'), Locale('zh')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    home: GameShell(controller: controller, showPrototypeControls: false),
+  );
+}
+
 class GameShell extends StatefulWidget {
-  const GameShell({super.key, this.embedded = false, this.controller});
+  const GameShell({
+    super.key,
+    this.embedded = false,
+    this.controller,
+    this.showPrototypeControls = true,
+  });
   final bool embedded;
   final GameController? controller;
+
+  /// Shows the standalone room's "Bring home" shortcut. Off in the store app.
+  final bool showPrototypeControls;
   @override
   State<GameShell> createState() => _GameShellState();
 }
@@ -213,7 +241,10 @@ class _GameShellState extends State<GameShell> {
       );
     }
     final pages = [
-      RoomPage(controller: controller),
+      RoomPage(
+        controller: controller,
+        showPrototypeControls: widget.showPrototypeControls,
+      ),
       JournalPage(controller: controller),
       BagPage(controller: controller),
     ];

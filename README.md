@@ -3,8 +3,8 @@
 </p>
 
 <p align="center">
-  <strong>A New Zealand-first navigation and road-intelligence app.</strong><br />
-  Maps, routing, camera awareness, parking, commute monitoring and a cleaner pre-trip experience in one place.
+  <strong>New Zealand smart camera navigation.</strong><br />
+  Free turn-by-turn navigation with official NZTA speed, average-speed and red-light cameras and Auckland bus-lane warnings. Plus is a one-time unlock.
 </p>
 
 <p align="center">
@@ -19,7 +19,7 @@
 
 # Waybi
 
-Waybi is a navigation companion built specifically around driving in New Zealand. It combines turn-by-turn navigation with NZTA road intelligence, safety-camera awareness, parking discovery, commute monitoring and a compact driving UI designed to keep the information that matters visible without covering the map.
+Waybi is NZ smart camera navigation: a navigation app built specifically around driving in New Zealand, positioned and sold on its official camera and bus-lane awareness (see [positioning](docs/positioning-nz-camera-navigation.md)). It combines turn-by-turn navigation with NZTA road intelligence, safety-camera awareness, parking discovery, commute monitoring and a compact driving UI designed to keep the information that matters visible without covering the map.
 
 The project ships as both a **Flutter mobile app** and an installable **Vite PWA**, backed by a **Cloudflare Worker**. Mobile supports both **Google Maps** and **Waybi Map (OpenFreeMap/OSM)** as map/search/routing providers while keeping provider data boundaries explicit.
 
@@ -157,13 +157,15 @@ A parking-assisted journey can be handled as:
 
 ```text
 apps/
-  mobile/      Flutter iOS / Android app
+  mobile/      Flutter iOS / Android navigation app
   server/      Cloudflare Worker API and scheduled jobs
   web/         Vite PWA
 
 packages/
   core/        shared route / camera geometry logic
   contracts/   HTTP API contract
+  waybi_friends/ companion room embedded in the navigation app (the standalone
+                 Waybi & Friends app lives in yaohuangguan/waybi-friends)
 
 migrations/    Cloudflare D1 migrations
 scripts/       data import and mobile development helpers

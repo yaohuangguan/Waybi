@@ -9,6 +9,27 @@ function storeLink(value: string | undefined): string {
   } catch { return ''; }
 }
 const appStoreUrl = storeLink(import.meta.env.VITE_APP_STORE_URL);
+const friendsStoreUrl = storeLink(import.meta.env.VITE_FRIENDS_APP_STORE_URL);
+
+const plusPrice = 'NZ$19.99';
+const plusLaunchPrice = 'NZ$9.99';
+/** A YYYY-MM-DD New Zealand date from the environment, used only once Waybi is listed. */
+function listedDate(value: string | undefined): string {
+  return appStoreUrl && value && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) ? value : '';
+}
+function nzToday(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Pacific/Auckland', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+}
+/** The launch price runs through VITE_PLUS_LAUNCH_PRICE_UNTIL. */
+function launchPriceUntil(value: string | undefined): string {
+  const until = listedDate(value);
+  return until && nzToday() <= until ? until : '';
+}
+/** Family Sharing is switched on for Plus from VITE_PLUS_FAMILY_SHARING_FROM, the day the launch price ends. */
+function familySharingOn(value: string | undefined): boolean {
+  const from = listedDate(value);
+  return Boolean(from) && nzToday() >= from;
+}
 
 let language = localStorage.getItem('waybi-language') === 'zh' ? 'zh' : 'en';
 const bird = `<svg class="waybi" viewBox="0 0 120 110" aria-hidden="true"><path fill="currentColor" d="M18 57c0-22 16-36 37-36 13 0 23 5 30 15 3-9 10-15 19-15 11 0 17 9 16 18-1 10-8 16-17 18l-16 4C85 79 70 91 48 89 28 88 18 76 18 57Z" transform="translate(-8 0)"/><path d="m98 45 21 8-24 1M44 87l-4 14m0 0-10 3m10-3 8 4m17-19 2 14m0 0-8 4m8-4 10 2" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="94" cy="35" r="3" fill="#F8FBEF"/><path d="M37 48c8-8 17-7 24-2" fill="none" stroke="#F8FBEF" stroke-width="3" stroke-linecap="round"/></svg>`;
@@ -17,23 +38,23 @@ const copy = {
   "en": {
     "skip": "Skip to content",
     "nav": [
-      "The experience",
-      "Road awareness",
+      "Camera alerts",
+      "Navigation",
       "Waybi & Friends",
       "Good to know",
       "Our story"
     ],
     "open": "Get the app",
     "menu": "Menu",
-    "eyebrow": "FOR THE JOURNEY. AND THE WAY HOME.",
-    "title": "Find your way.<br>A little more<br><em>Waybi.</em>",
-    "lead": "Turn-by-turn guidance, useful road reminders, and a cosy room with Waybi, Clover and Sett. A little company, wherever your next journey takes you.",
+    "eyebrow": "NEW ZEALAND · SMART CAMERA NAVIGATION",
+    "title": "Know the cameras<br>before you<br><em>reach them.</em>",
+    "lead": "Free turn-by-turn navigation with official NZTA speed, average-speed and red-light cameras on your route, plus Auckland bus-lane warnings. In English or Chinese.",
     "start": "Get Waybi for iPhone",
-    "discover": "Meet the friends",
+    "discover": "See how camera alerts work",
     "note": "iPhone app in testing. Not yet on the App Store.",
     "webMap": "Web map",
     "webMapNote": "Prefer your browser?",
-    "sticker": "Small bird.<br>Big adventure.",
+    "sticker": "Camera ahead?<br>Heads up.",
     "preview": "Interface preview · sample route",
     "lane": "USE LANE",
     "turn": "Turn left onto Queen Street",
@@ -53,9 +74,9 @@ const copy = {
       "Overview"
     ],
     "promises": [
-      "Routes beyond New Zealand",
-      "NZ safety-camera data",
-      "Waybi & Friends"
+      "Official NZTA camera data",
+      "Auckland bus-lane warnings",
+      "Plus: {price} once, not a subscription"
     ],
     "featuresLabel": "A NICER WAY TO GET THERE",
     "featuresTitle": "Follow the road.<br>Enjoy the journey.",
@@ -74,14 +95,15 @@ const copy = {
         "Review completed journeys and recorded distance, time and trip totals. Saved places and trip history make familiar journeys easier to find again."
       ]
     ],
-    "safetyLabel": "A LITTLE MORE AWARE OF WHAT’S AHEAD",
-    "safetyTitle": "Useful reminders.<br>In plain sight.",
-    "safetyLead": "See reported incidents, roadworks and closures along your route where data is available. In New Zealand, official fixed-camera reminders sit directly below your next turn.",
+    "safetyLabel": "OFFICIAL NZTA CAMERAS, ON YOUR ROUTE",
+    "safetyTitle": "Cameras and bus lanes.<br>Called out in time.",
+    "safetyLead": "Waybi matches published NZTA cameras to the road you are actually driving, not just to nearby points, and calls them out beneath your next turn. In Auckland it also warns you before an active bus or transit lane, including a left turn that uses one.",
     "safetyItems": [
-      "A clear camera reminder beneath the turn card",
-      "Distinct symbols for community road reports",
-      "English or Chinese, with Waybi Map"
+      "Spot-speed, average-speed and red-light cameras",
+      "Auckland bus and transit lanes, by time of day",
+      "Spoken alerts in English or Chinese"
     ],
+    "plusNote": "Cameras on the map are free. Spoken and on-screen alerts come with Waybi Plus: {price} once, with 7 days free.",
     "demo": "Camera · 300 m",
     "demoRoad": "Queen Street · sample alert",
     "source": "Explore the NZTA camera source",
@@ -103,7 +125,7 @@ const copy = {
         "Send any friend exploring for a random 20 minutes to 12 hours. Real navigation arrivals also bring illustrated keepsakes inspired by the destination country."
       ]
     ],
-    "friendsEntry": "Find it in Me → Waybi & Friends.",
+    "friendsEntry": "Inside Waybi today under Me → Waybi & Friends. A standalone iPhone game is on the way.",
     "friendsCaption": "Inside the Waybi iPhone app",
     "friendsButton": "Meet your travelling companions",
     "characterLabels": [
@@ -119,6 +141,14 @@ const copy = {
     "faqLabel": "BEFORE YOU SET OFF",
     "faqTitle": "Good to know.",
     "faqs": [
+      [
+        "Does Waybi know every speed camera in New Zealand?",
+        "No. Waybi uses the fixed safety cameras NZ Transport Agency Waka Kotahi publishes: spot-speed, average-speed and red-light cameras, refreshed every 6 hours. Mobile cameras, camera direction and lanes are not published, so they are not included. Keep to the posted limit and follow road signs."
+      ],
+      [
+        "Is Waybi Plus a subscription?",
+        "No. Navigation and cameras on the map are free. Waybi Plus adds spoken and on-screen camera and bus-lane alerts, your own navigation voice and more, for {price} paid once through the App Store, with a 7-day free trial.{familySharing} Restore purchases works without a Waybi account."
+      ],
       [
         "Where can I navigate?",
         "Waybi accepts destinations worldwide. Routes, place search, traffic, transit and lane information depend on the selected provider and local coverage. Official camera and speed-limit sources currently cover New Zealand; missing traffic or speed-limit data is shown as unavailable."
@@ -163,23 +193,23 @@ const copy = {
   "zh": {
     "skip": "跳转到正文",
     "nav": [
+      "电子眼提醒",
       "导航体验",
-      "沿途提醒",
       "Waybi & Friends",
       "出发前了解",
       "关于我们"
     ],
     "open": "获取 App",
     "menu": "菜单",
-    "eyebrow": "出发时陪着你，回家后等着你。",
-    "title": "出发有方向，<br><em>回家有伙伴。</em>",
-    "lead": "清楚的转向提示，有用的沿途提醒，还有 Waybi、Clover 和 Sett 生活的小屋。下一程去哪里，都多一点陪伴。",
+    "eyebrow": "新西兰 · 智能电子眼导航",
+    "title": "电子眼在哪，<br><em>提前知道。</em>",
+    "lead": "免费逐向导航，沿途 NZTA 官方定点测速、区间测速、闯红灯摄像头提前提醒；在奥克兰还会提醒公交车道。中英文语音。",
     "start": "获取 iPhone 版 Waybi",
-    "discover": "认识小伙伴",
+    "discover": "看看提醒怎么用",
     "note": "iPhone 版测试中，尚未在 App Store 上架。",
     "webMap": "网页版地图",
     "webMapNote": "也可以在浏览器中使用：",
-    "sticker": "小小 Waybi，<br>大大冒险。",
+    "sticker": "电子眼，<br>早知道。",
     "preview": "界面示意 · 示例路线",
     "lane": "推荐车道",
     "turn": "左转，驶向 Queen Street",
@@ -199,9 +229,9 @@ const copy = {
       "路线总览"
     ],
     "promises": [
-      "目的地不止新西兰",
-      "NZ 官方摄像头数据",
-      "Waybi & Friends"
+      "NZTA 官方摄像头数据",
+      "奥克兰公交车道提醒",
+      "Plus 一次买断 {price}，不是订阅"
     ],
     "featuresLabel": "让每一程，都舒服一点",
     "featuresTitle": "跟着前方，<br>从容出发。",
@@ -220,14 +250,15 @@ const copy = {
         "到达后回顾行程，查看已记录的里程、用时和行程总数。收藏地点与行程记录，让熟悉的旅程更容易再找到。"
       ]
     ],
-    "safetyLabel": "多看清一点前方",
-    "safetyTitle": "有用的提醒，<br>放在眼前。",
-    "safetyLead": "有数据的地区可以看到沿途上报的事故、施工和封路。在新西兰，官方固定摄像头提醒就放在下一步转向卡片下方。",
+    "safetyLabel": "NZTA 官方摄像头，匹配到你的路线",
+    "safetyTitle": "电子眼和公交车道，<br>提前说给你听。",
+    "safetyLead": "Waybi 把 NZTA 公布的摄像头匹配到你正在走的那条路，而不是只看附近的点，并显示在下一步转向卡片下方。在奥克兰，进入生效中的公交车道或 T2/T3 车道前也会提醒，包括需要借用公交车道的左转。",
     "safetyItems": [
-      "转向卡片下方，醒目的摄像头提示",
-      "社区上报使用各自清楚的事件图标",
-      "中英文界面，Waybi 自研地图"
+      "定点测速、区间测速、闯红灯摄像头",
+      "奥克兰公交车道与 T2/T3 车道，按时段判断",
+      "中英文语音提醒"
     ],
+    "plusNote": "地图上的摄像头免费查看。语音和屏幕提醒属于 Waybi Plus：一次买断 {price}，先免费试用 7 天。",
     "demo": "摄像头 · 300 米",
     "demoRoad": "Queen Street · 示例提醒",
     "source": "查看 NZTA 摄像头来源",
@@ -249,7 +280,7 @@ const copy = {
         "三位伙伴都能出门，随机旅行 20 分钟到 12 小时。完成真实导航后，还会收到目的地国家主题的插画纪念品。"
       ]
     ],
-    "friendsEntry": "从 Me（我）→ Waybi & Friends 进入。",
+    "friendsEntry": "现在可从 Waybi 的 Me（我）→ Waybi & Friends 进入，独立的 iPhone 小游戏正在制作中。",
     "friendsCaption": "Waybi iPhone App 内的小屋",
     "friendsButton": "认识你的旅途小伙伴",
     "characterLabels": [
@@ -265,6 +296,14 @@ const copy = {
     "faqLabel": "出发之前",
     "faqTitle": "你可能想了解。",
     "faqs": [
+      [
+        "Waybi 能提醒新西兰所有测速摄像头吗？",
+        "不能。Waybi 使用新西兰交通局（NZ Transport Agency Waka Kotahi）公布的固定安全摄像头：定点测速、区间测速和闯红灯，每 6 小时同步一次。流动测速、摄像头方向和车道没有公开，所以不包含。请遵守限速和道路标志。"
+      ],
+      [
+        "Waybi Plus 是订阅吗？",
+        "不是。导航和地图上的摄像头免费。Waybi Plus 增加摄像头和公交车道的语音及屏幕提醒、自录导航语音等功能，通过 App Store 一次买断 {price}，可先免费试用 7 天。{familySharing}恢复购买不需要 Waybi 账号。"
+      ],
       [
         "可以在哪些地方导航？",
         "Waybi 可以接收世界各地的目的地。路线、地点、交通、公交与车道信息取决于所选服务和当地覆盖。官方摄像头及限速来源目前覆盖新西兰；缺失的交通或限速数据会显示为不可用。"
@@ -312,17 +351,35 @@ let menuListeners = new AbortController();
 function render() {
   menuListeners.abort();
   menuListeners = new AbortController();
-  const c = copy[language as keyof typeof copy];
+  const zh = language === 'zh';
+  const launchUntil = launchPriceUntil(import.meta.env.VITE_PLUS_LAUNCH_PRICE_UNTIL);
+  const price = launchUntil ? plusLaunchPrice : plusPrice;
+  const familySharing = familySharingOn(import.meta.env.VITE_PLUS_FAMILY_SHARING_FROM);
+  const familyLine = familySharing ? (zh ? '支持家人共享，最多 5 位家庭成员也能使用 Plus。' : ' Family Sharing is on, so up to five family members can use Plus too.') : '';
+  const withPrice = (text: string) => text.replaceAll('{price}', () => price).replaceAll('{familySharing}', () => familyLine);
+  const c: (typeof copy)['en'] = JSON.parse(withPrice(JSON.stringify(copy[language as keyof typeof copy])));
   document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en-NZ';
   document.title = language === 'zh'
-    ? 'Waybi｜导航、沿途提醒与 Waybi & Friends'
-    : 'Waybi — Navigation, Road Awareness & Friends';
+    ? 'Waybi｜新西兰电子眼导航：测速摄像头与公交车道提醒'
+    : 'Waybi — NZ Speed Camera & Bus Lane Navigation';
   document.querySelector('meta[name="description"]')?.setAttribute(
     'content',
     language === 'zh'
-      ? 'Waybi 为每一程提供路线规划、随方向跟随的导航和沿途提醒，还有 Waybi & Friends 伙伴小屋。官方摄像头目前覆盖新西兰。'
-      : 'Waybi brings navigation, road awareness and Waybi & Friends together on iPhone. Plan your next route, then visit a cosy companion room. Official camera coverage is New Zealand.'
+      ? 'Waybi 是新西兰智能电子眼导航：免费逐向导航，NZTA 官方定点测速、区间测速、闯红灯摄像头和奥克兰公交车道提前提醒，中英文语音。Plus 一次买断。'
+      : 'Waybi is New Zealand smart camera navigation: free turn-by-turn guidance with official NZTA speed, average-speed and red-light cameras and Auckland bus-lane warnings, in English or Chinese. Plus is a one-time unlock.'
   );
+  const launchDate = launchUntil
+    ? new Intl.DateTimeFormat(zh ? 'zh-CN' : 'en-NZ', { timeZone: 'UTC', month: zh ? 'numeric' : 'long', day: 'numeric' }).format(new Date(launchUntil))
+    : '';
+  const launchBadge = launchUntil
+    ? `<span class="launch-badge">${zh ? `首发价 ${plusLaunchPrice}，截至 ${launchDate}，之后 ${plusPrice}` : `Launch price ${plusLaunchPrice} until ${launchDate}, then ${plusPrice}`}</span>`
+    : '';
+  const waybiStore = appStoreUrl
+    ? `<a class="button lime store-button" href="${appStoreUrl}" target="_blank" rel="noopener noreferrer">${zh ? '在 App Store 下载' : 'Download on the App Store'} <span aria-hidden="true">↗</span></a>`
+    : `<button class="button lime store-button" type="button" disabled>${zh ? 'App Store · 即将上线' : 'Coming soon on the App Store'}</button>`;
+  const friendsStore = friendsStoreUrl
+    ? `<a class="button friends-store-button" href="${friendsStoreUrl}" target="_blank" rel="noopener noreferrer">${zh ? '在 App Store 下载' : 'Download on the App Store'} <span aria-hidden="true">↗</span></a>`
+    : `<button class="button friends-store-button" type="button" disabled>${zh ? '独立版 · 即将上线' : 'Standalone app coming soon'}</button>`;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#F8FBEF');
   document.body.dataset.surface = 'marketing';
   document.body.innerHTML = `
@@ -331,7 +388,7 @@ function render() {
       <header class="header">
         <a class="brand" href="/" aria-label="Waybi">${logo}</a>
         <nav class="nav" id="site-nav" aria-label="${language === 'zh' ? '主导航' : 'Main navigation'}">
-          ${c.nav.map((label, i) => `<a href="${['#experience', '#awareness', '#friends', '#faq', language === 'zh' ? '/zh/about/' : '/about/'][i]}">${label}</a>`).join('')}
+          ${c.nav.map((label, i) => `<a href="${['#awareness', '#experience', '#friends', '#faq', language === 'zh' ? '/zh/about/' : '/about/'][i]}">${label}</a>`).join('')}
         </nav>
         <div class="header-actions">
           <button class="language" type="button" aria-label="${language === 'zh' ? 'Switch to English' : '切换到中文'}">${language === 'zh' ? 'EN' : '中文'}</button>
@@ -345,9 +402,29 @@ function render() {
             <span class="eyebrow"><i></i>${c.eyebrow}</span>
             <h1>${c.title}</h1>
             <p class="hero-lead">${c.lead}</p>
-            <div class="hero-actions"><a class="button" href="#download">${c.start}<span aria-hidden="true">↗</span></a><a class="text-link" href="#friends">${c.discover}<span aria-hidden="true">↓</span></a></div>
-            <div class="hero-note">${bird}<span>${c.note}</span></div>
+            <div class="hero-actions"><a class="button" href="${appStoreUrl || '#download'}"${appStoreUrl ? ' target="_blank" rel="noopener noreferrer"' : ''}>${c.start}<span aria-hidden="true">↗</span></a><a class="text-link" href="#awareness">${c.discover}<span aria-hidden="true">↓</span></a></div>
+            ${appStoreUrl ? '' : `<div class="hero-note">${bird}<span>${c.note}</span></div>`}
           </div>
+          <section class="download app-shelf" id="download" aria-labelledby="download-title">
+            <h2 id="download-title" class="shelf-title">${zh ? '下载 Waybi App' : 'Get the Waybi apps'}</h2>
+            <article class="app-card app-card-waybi">
+              <img class="app-icon" src="/brand/waybi-icon.png" alt="" width="72" height="72" />
+              <div class="app-card-copy"><span class="eyebrow">${zh ? 'WAYBI · IPHONE 版' : 'WAYBI FOR IPHONE'}</span>
+                <h3>${zh ? 'Waybi：新西兰电子眼导航' : 'Waybi: NZ Camera Navigation'}</h3>
+                <p>${withPrice(zh ? '导航免费。Plus 摄像头与公交车道提醒一次买断 {price}，还不到一张 NZ$150 的奥克兰公交车道罚单。' : 'Navigation is free. Plus camera and bus-lane alerts are {price} once, less than a single NZ$150 Auckland bus-lane fine.')}</p>${launchBadge}</div>
+              <div class="app-card-action">${waybiStore}
+                <small class="release-note">${appStoreUrl ? (zh ? `先免费试用 7 天，不是订阅${familySharing ? '，支持家人共享' : ''}。` : `Try Plus free for 7 days. No subscription.${familySharing ? ' Family Sharing included.' : ''}`) : (zh ? 'iPhone 版测试中，尚未上架。发布后，这里将直接通往 App Store。' : 'The iPhone app is in testing and not listed yet. This will link to the App Store when Waybi launches.')}</small></div>
+            </article>
+            <article class="app-card app-card-friends">
+              <img class="app-icon" src="/brand/clover.png" alt="" width="72" height="72" />
+              <div class="app-card-copy"><span class="eyebrow">${zh ? 'WAYBI & FRIENDS · 小游戏' : 'WAYBI & FRIENDS · GAME'}</span>
+                <h3>Waybi &amp; Friends</h3>
+                <p>${zh ? 'Waybi、Clover 和 Sett 的小屋：打包、出发、带回纪念品。' : 'A cosy companion room with Waybi, Clover and Sett: pack, set off and bring keepsakes home.'}</p></div>
+              <div class="app-card-action">${friendsStore}
+                <small class="release-note">${friendsStoreUrl ? (zh ? '独立 iPhone 版。' : 'Standalone iPhone app.') : (zh ? '现在可在 Waybi 的 Me（我）→ Waybi & Friends 中体验。' : 'Play it today inside Waybi under Me → Waybi & Friends.')}</small></div>
+            </article>
+            <p class="web-map-entry">${c.webMapNote} <a href="/app">${c.webMap}<span aria-hidden="true"> ↗</span></a></p>
+          </section>
           <div class="preview" role="img" aria-label="${c.preview}: ${c.turn}; ${c.camera} 300 m">
             <div class="preview-sticker">${bird}<span>${c.sticker}</span></div>
             <div class="phone" aria-hidden="true">
@@ -360,14 +437,14 @@ function render() {
             </div><span class="preview-caption">${c.preview}</span>
           </div>
         </section>
-        <div class="promise-strip">${c.promises.map((promise, i) => `<span><b aria-hidden="true">${['↗', '◉', '♡'][i]}</b>${promise}</span>`).join('')}</div>
+        <div class="promise-strip">${c.promises.map((promise, i) => `<span><b aria-hidden="true">${['◉', '↰', '✓'][i]}</b>${promise}</span>`).join('')}</div>
+        <section class="safety" id="awareness">
+          <div class="safety-art" aria-hidden="true">${bird}<div class="camera-demo"><span>◉</span><div><strong>${c.demo}</strong><small>${c.demoRoad}</small></div></div></div>
+          <div class="safety-copy"><span class="eyebrow">${c.safetyLabel}</span><h2>${c.safetyTitle}</h2><p>${c.safetyLead}</p><ul class="safety-list">${c.safetyItems.map(item => `<li><b aria-hidden="true">✓</b>${item}</li>`).join('')}</ul><a class="text-link" href="https://www.nzta.govt.nz/travelling-on-our-roads/safety-cameras/about-safety-cameras/fixed-safety-camera-locations" target="_blank" rel="noopener noreferrer">${c.source}<span aria-hidden="true">↗</span></a><p class="plus-note">${c.plusNote}</p><div class="source-note">${c.sourceNote}</div></div>
+        </section>
         <section class="features" id="experience">
           <div class="section-heading"><div><span class="eyebrow">${c.featuresLabel}</span><h2>${c.featuresTitle}</h2></div><p>${c.featuresLead}</p></div>
           <div class="feature-grid">${c.features.map(([title, description], i) => `<article class="feature ${['dark', '', 'lime'][i]}"><span class="feature-number">0${i + 1}</span><div class="feature-visual" aria-hidden="true">${['<span class="active">↰</span><span>↑</span><span>↗</span>', '↗ &nbsp; → &nbsp; ⌖', '⌁ &nbsp; ✓' + bird][i]}</div><h3>${title}</h3><p>${description}</p></article>`).join('')}</div>
-        </section>
-        <section class="safety" id="awareness">
-          <div class="safety-art" aria-hidden="true">${bird}<div class="camera-demo"><span>◉</span><div><strong>${c.demo}</strong><small>${c.demoRoad}</small></div></div></div>
-          <div class="safety-copy"><span class="eyebrow">${c.safetyLabel}</span><h2>${c.safetyTitle}</h2><p>${c.safetyLead}</p><ul class="safety-list">${c.safetyItems.map(item => `<li><b aria-hidden="true">✓</b>${item}</li>`).join('')}</ul><a class="text-link" href="https://www.nzta.govt.nz/travelling-on-our-roads/safety-cameras/about-safety-cameras/fixed-safety-camera-locations" target="_blank" rel="noopener noreferrer">${c.source}<span aria-hidden="true">↗</span></a><div class="source-note">${c.sourceNote}</div></div>
         </section>
         <section class="friends-world" id="friends" aria-labelledby="friends-title">
           <div class="friends-copy">
@@ -398,15 +475,6 @@ function render() {
           </div>
         </section>
         <section class="faq" id="faq"><div><span class="eyebrow">${c.faqLabel}</span><h2>${c.faqTitle}</h2></div><div>${c.faqs.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div></section>
-        <section class="download cta" id="download" aria-labelledby="download-title">
-          <div><span class="eyebrow">${language === 'zh' ? 'WAYBI · IPHONE 版' : 'WAYBI FOR IPHONE'}</span>
-            <h2 id="download-title">${language === 'zh' ? '把 Waybi，<br>带上你的下一程。' : 'Your next adventure.<br>With Waybi along.'}</h2>
-            <p>${language === 'zh' ? '熟悉的转向提示，贴心的道路提醒，还有等你回家的小伙伴。' : 'Clear turns, thoughtful road reminders, and a little world to come home to.'}</p>
-            ${appStoreUrl ? `<a class="button lime store-button" href="${appStoreUrl}" target="_blank" rel="noopener noreferrer">${language === 'zh' ? '在 App Store 下载' : 'Download on the App Store'} <span aria-hidden="true">↗</span></a>` : `<button class="button lime store-button" type="button" disabled>${language === 'zh' ? 'App Store · 即将上线' : 'Coming soon on the App Store'}</button>`}
-            <small class="release-note">${appStoreUrl ? (language === 'zh' ? '在 iPhone 上开启你的下一程。' : 'Start your next journey on iPhone.') : (language === 'zh' ? 'iPhone 版测试中，尚未上架。发布后，这里将直接通往 App Store。' : 'The iPhone app is in testing and not listed yet. This will link to the App Store when Waybi launches.')}</small>
-            <p class="web-map-entry">${c.webMapNote} <a href="/app">${c.webMap}<span aria-hidden="true"> ↗</span></a></p>
-          </div>${bird}
-        </section>
 
       </main>
       <footer class="footer"><a class="brand" href="/">${logo}</a><div class="footer-links"><a href="/app">${c.webMap}</a>${c.links.map((label, i) => `<a href="${['#download', '/dashboard', 'https://github.com/yaohuangguan/Waybi/issues'][i]}">${label}</a>`).join('')}<a href="/new-zealand-navigation/">${language === 'zh' ? '导航指南' : 'Navigation guide'}</a><a href="/safety-camera-navigation/">${language === 'zh' ? '摄像头提醒' : 'Safety cameras'}</a><a href="/route-watch/">Route Watch</a><a href="${language === 'zh' ? '/zh/about/' : '/about/'}">${language === 'zh' ? '关于我们' : 'About us'}</a>${(['privacy','terms','support'] as const).map((page, i) => `<a href="${language === 'zh' ? '/zh' : ''}/${page}/">${(language === 'zh' ? ['隐私政策','使用条款','帮助与支持'] : ['Privacy','Terms','Support'])[i]}</a>`).join('')}<a href="/zh/" lang="zh-CN">中文</a></div><p>${c.footer}<br>${c.disclaimer}</p><small>© ${new Date().getFullYear()} Waybi</small></footer>

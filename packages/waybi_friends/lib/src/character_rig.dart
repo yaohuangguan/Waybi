@@ -18,8 +18,15 @@ class CharacterRig extends CustomPainter {
 
   static const ink = Color(0xFF283C29);
   static const cream = Color(0xFFFFF6E9);
-  static const cat = Color(0xFF96948A);
-  static const stripe = Color(0xFF54584F);
+  // Clover's palette matches art/characters/clover.png in clover-hanzi.
+  static const cat = Color(0xFFA89680);
+  static const stripe = Color(0xFF685A4C);
+  static const catForehead = Color(0xFF847462);
+  static const catPink = Color(0xFFFB897E);
+  static const catBlush = Color(0x8CF69E94);
+  static const catIrisCentre = Color(0xFFB2BA62);
+  static const catIrisEdge = Color(0xFF7E9246);
+  static const catPupil = Color(0xFF1C1E18);
   static const ginger = Color(0xFFF3A43D);
   static const pink = Color(0xFFF69A96);
 
@@ -144,7 +151,13 @@ class CharacterRig extends CustomPainter {
     });
   }
 
-  void _eye(Canvas c, double x, double y, {double radius = 6}) {
+  void _eye(
+    Canvas c,
+    double x,
+    double y, {
+    double radius = 6,
+    bool hazel = false,
+  }) {
     if (blink) {
       line(
         c,
@@ -156,6 +169,28 @@ class CharacterRig extends CustomPainter {
       );
     } else {
       oval(c, Rect.fromCircle(center: Offset(x, y), radius: radius), ink);
+      if (hazel) {
+        final iris = Rect.fromCircle(
+          center: Offset(x, y),
+          radius: radius * .86,
+        );
+        c.drawOval(
+          iris,
+          Paint()
+            ..shader = const RadialGradient(
+              colors: [catIrisCentre, catIrisEdge],
+            ).createShader(iris),
+        );
+        oval(
+          c,
+          Rect.fromCenter(
+            center: Offset(x, y),
+            width: radius * 1.28,
+            height: radius * 1.32,
+          ),
+          catPupil,
+        );
+      }
       oval(
         c,
         Rect.fromCircle(
@@ -260,7 +295,7 @@ class CharacterRig extends CustomPainter {
             ..lineTo(-21, -30)
             ..lineTo(-9, -19)
             ..close(),
-          pink,
+          catPink,
         );
         path(
           c,
@@ -269,7 +304,7 @@ class CharacterRig extends CustomPainter {
             ..lineTo(27, -30)
             ..lineTo(28, -14)
             ..close(),
-          pink,
+          catPink,
         );
         oval(c, const Rect.fromLTWH(-30, -25, 65, 51), cat);
         oval(c, const Rect.fromLTWH(-28, 1, 62, 26), cream);
@@ -289,9 +324,16 @@ class CharacterRig extends CustomPainter {
             Path()
               ..moveTo(x, -23)
               ..lineTo(x + 3, -14),
-            stripe,
+            catForehead,
             4.2,
           );
+        }
+        if (!asleep) {
+          final blush = Paint()
+            ..color = catBlush
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.2);
+          c.drawOval(const Rect.fromLTWH(-24, 6, 13, 7), blush);
+          c.drawOval(const Rect.fromLTWH(19, 6, 12, 6.5), blush);
         }
         line(
           c,
@@ -309,8 +351,8 @@ class CharacterRig extends CustomPainter {
           stripe,
           4,
         );
-        _eye(c, -13, -1, radius: 8);
-        _eye(c, 20, -1, radius: 8);
+        _eye(c, -13, -1, radius: 8, hazel: true);
+        _eye(c, 20, -1, radius: 8, hazel: true);
         path(
           c,
           Path()
@@ -318,7 +360,7 @@ class CharacterRig extends CustomPainter {
             ..quadraticBezierTo(5, 5, 10, 8)
             ..lineTo(5, 13)
             ..close(),
-          pink,
+          catPink,
         );
         line(
           c,

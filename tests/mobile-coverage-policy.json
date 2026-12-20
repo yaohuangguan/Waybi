@@ -456,7 +456,7 @@
     "packages/waybi_friends/lib/waybi_friends.dart": {
       "kind": "declarations",
       "reason": "Public export barrel; exported components are tested individually.",
-      "sha256": "8e889d5ca672014e542353c300097dbba1089778b917123d5430bb74c192d10f"
+      "sha256": "ff66ae91af48d0bce40c188bdb352e4b682a4a8764fabcaa91b17a71e1c2176b"
     },
     "packages/waybi_map/lib/src/geometry.dart": {
       "minimumLinePercent": 80

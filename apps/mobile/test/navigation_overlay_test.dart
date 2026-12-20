@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:waybi_mobile/drive/drive_engine.dart';
+import 'package:waybi_mobile/drive/navigation_language.dart';
 import 'package:waybi_mobile/domain/navigation_lanes.dart';
 import 'package:waybi_mobile/widgets/lane_arrow.dart';
 import 'package:waybi_mobile/widgets/navigation_overlay.dart';
@@ -9,6 +10,26 @@ void main() {
   test('navigation distances never show negative metres', () {
     expect(navigationDistanceLabel(-25), '0 m');
     expect(navigationDistanceLabel(1500), '1.5 km');
+    expect(navigationDistanceLabel(null), '—');
+  });
+  test('distances use the app language for their unit', () {
+    expect(navigationDistanceLabel(140, 'zh'), '140 米');
+    expect(navigationDistanceLabel(1500, 'zh'), '1.5 公里');
+    expect(navigationMetres(140.4, 'en'), '140 m');
+    expect(navigationMetres(140.4, 'zh'), '140 米');
+    expect(navigationMetres(999.4, 'en'), '999 m');
+    expect(navigationMetres(32200, 'en'), '32.2 km');
+    expect(navigationMetres(32200, 'zh'), '32.2 公里');
+    expect(navigationMetres(double.nan, 'zh'), '0 米');
+  });
+  test('search distances switch to whole kilometres from 10 km', () {
+    expect(navigationMetres(9940, 'en', wholeKilometresFrom: 10000), '9.9 km');
+    expect(navigationMetres(12600, 'en', wholeKilometresFrom: 10000), '13 km');
+    expect(
+      navigationMetres(12600, 'zh', wholeKilometresFrom: 10000),
+      '13 公里',
+    );
+    expect(navigationMetres(450, 'zh', wholeKilometresFrom: 10000), '450 米');
   });
   testWidgets('compact navigation layout fits a small iPhone and expands', (
     tester,

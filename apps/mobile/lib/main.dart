@@ -4634,9 +4634,10 @@ class _MapHomePageState extends State<MapHomePage> with WidgetsBindingObserver {
                               ),
                             ),
                             trailing: Text(
-                              step.distanceMeters >= 1000
-                                  ? '${(step.distanceMeters / 1000).toStringAsFixed(1)} km'
-                                  : '${step.distanceMeters} m',
+                              navigationMetres(
+                                step.distanceMeters,
+                                _appLanguage,
+                              ),
                               style: TextStyle(
                                 color: secondaryColor,
                                 fontWeight: FontWeight.w700,
@@ -6355,6 +6356,7 @@ class _MapHomePageState extends State<MapHomePage> with WidgetsBindingObserver {
                 gpsAccuracy: _gpsAccuracy,
                 onEnd: () => unawaited(_stopTransitTrip()),
                 onRecenter: _recenter,
+                language: _appLanguage,
               ),
             ),
           if (_selectedPoi != null &&

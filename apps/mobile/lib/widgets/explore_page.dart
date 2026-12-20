@@ -5,6 +5,7 @@ import 'package:google_navigation_flutter/google_navigation_flutter.dart';
 
 import '../data/explore_repository.dart';
 import '../domain/geo_math.dart';
+import '../drive/navigation_language.dart';
 import '../theme/waybi_theme.dart';
 import 'waybi_bird.dart';
 import 'place_sources_sheet.dart';
@@ -142,10 +143,11 @@ class _ExplorePageState extends State<ExplorePage> {
       place.latitude,
       place.longitude,
     );
-    if (metres < 1000) return '${metres.round()} m';
-    final km = metres / 1000;
-    final value = km < 10 ? km.toStringAsFixed(1) : km.round().toString();
-    return '$value km';
+    return navigationMetres(
+      metres,
+      widget.language,
+      wholeKilometresFrom: 10000,
+    );
   }
 
   String _priceLabel(String? priceLevel) {

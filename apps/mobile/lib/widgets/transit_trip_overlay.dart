@@ -4,24 +4,24 @@ import 'package:flutter/material.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 import '../domain/route_option.dart';
+import '../drive/navigation_language.dart';
 
 const _ink = WaybiColors.darkOcean;
 const _accent = WaybiColors.sky;
 
-String _duration(int seconds) {
+String _duration(int seconds, bool zh) {
   final duration = Duration(seconds: seconds);
   if (duration.inHours >= 1) {
     final minutes = duration.inMinutes.remainder(60);
     return minutes == 0
-        ? '${duration.inHours} hr'
-        : '${duration.inHours} hr $minutes min';
+        ? (zh ? '${duration.inHours} 小时' : '${duration.inHours} hr')
+        : (zh
+              ? '${duration.inHours} 小时 $minutes 分钟'
+              : '${duration.inHours} hr $minutes min');
   }
-  return '${duration.inMinutes.clamp(1, 999)} min';
+  final minutes = duration.inMinutes.clamp(1, 999);
+  return zh ? '$minutes 分钟' : '$minutes min';
 }
-
-String _distance(int metres) => metres >= 1000
-    ? '${(metres / 1000).toStringAsFixed(metres < 10000 ? 1 : 0)} km'
-    : '$metres m';
 
 class TransitTripOverlay extends StatelessWidget {
   const TransitTripOverlay({
@@ -31,6 +31,7 @@ class TransitTripOverlay extends StatelessWidget {
     required this.gpsAccuracy,
     required this.onEnd,
     required this.onRecenter,
+    this.language = 'en',
   });
 
   final String destinationTitle;
@@ -38,9 +39,20 @@ class TransitTripOverlay extends StatelessWidget {
   final double? gpsAccuracy;
   final VoidCallback onEnd;
   final VoidCallback onRecenter;
+  final String language;
 
   @override
   Widget build(BuildContext context) {
+    final zh = language == 'zh';
+    String text(String en, String chinese) => zh ? chinese : en;
+    final distance = navigationMetres(
+      route.distanceMeters,
+      language,
+      wholeKilometresFrom: 10000,
+    );
+    final gps = gpsAccuracy == null
+        ? '—'
+        : '±${gpsAccuracy!.round()} ${zh ? '米' : 'm'}';
     final arrival = TimeOfDay.fromDateTime(
       DateTime.now().add(Duration(seconds: route.durationSeconds)),
     ).format(context);
@@ -72,9 +84,9 @@ class TransitTripOverlay extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'TRANSIT TRIP',
-                              style: TextStyle(
+                            Text(
+                              text('TRANSIT TRIP', '公交行程'),
+                              style: const TextStyle(
                                 color: _accent,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
@@ -95,7 +107,7 @@ class TransitTripOverlay extends StatelessWidget {
                       ),
                       IconButton(
                         onPressed: onRecenter,
-                        tooltip: 'Recenter',
+                        tooltip: text('Recenter', '回到当前位置'),
                         icon: const Icon(
                           Icons.my_location_rounded,
                           color: Colors.white,
@@ -132,14 +144,17 @@ class TransitTripOverlay extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    _duration(route.durationSeconds),
+                                    _duration(route.durationSeconds, zh),
                                     style: const TextStyle(
                                       fontSize: 24,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                   Text(
-                                    '${_distance(route.distanceMeters)} · arrive $arrival · GPS ${gpsAccuracy == null ? '—' : '±${gpsAccuracy!.round()} m'}',
+                                    text(
+                                      '$distance · arrive $arrival · GPS $gps',
+                                      '$distance · $arrival 到达 · GPS $gps',
+                                    ),
                                     style: const TextStyle(
                                       color: Color(0xFF6D7A73),
                                       fontSize: 11,
@@ -155,7 +170,7 @@ class TransitTripOverlay extends StatelessWidget {
                                 foregroundColor: _ink,
                               ),
                               icon: const Icon(Icons.stop_rounded),
-                              label: const Text('End trip'),
+                              label: Text(text('End trip', '结束行程')),
                             ),
                           ],
                         ),

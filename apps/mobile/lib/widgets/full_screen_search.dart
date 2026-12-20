@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import '../data/search_history_store.dart';
 import '../domain/geo_math.dart';
 import '../domain/map_provider.dart';
+import '../drive/navigation_language.dart';
 import '../providers/provider_contracts.dart';
 import '../services/google_place_picker.dart';
 
@@ -261,9 +262,7 @@ class _FullScreenSearchState extends State<FullScreenSearch> {
       point.latitude,
       point.longitude,
     );
-    return metres < 1000
-        ? '${metres.round()} m'
-        : '${(metres / 1000).toStringAsFixed(1)} km';
+    return navigationMetres(metres, widget.language);
   }
 
   Widget _resultTile(

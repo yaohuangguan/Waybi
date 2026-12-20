@@ -270,7 +270,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 subtitle: Text(
-                  '${_eventTitle(event)} · ${(_eventDistance(event) / 1000).toStringAsFixed(1)} km',
+                  '${_eventTitle(event)} · ${(_eventDistance(event) / 1000).toStringAsFixed(1)} ${_text('km', '公里')}',
                 ),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => _choose(DiscoverAction.road(event)),

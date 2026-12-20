@@ -123,10 +123,23 @@ String navigationInstruction(StepInfo? step, String language) {
   return chinese ? '$action，驶向 $road' : '$action toward $road';
 }
 
-String navigationMetres(num metres, String language) {
+/// A distance as the app shows it: whole metres under 1 km, then kilometres
+/// with one decimal, or whole kilometres from [wholeKilometresFrom] metres
+/// on. The unit follows [language]: m and km, or 米 and 公里.
+String navigationMetres(
+  num metres,
+  String language, {
+  num? wholeKilometresFrom,
+}) {
   final safe = metres.isFinite ? metres.clamp(0, double.infinity) : 0;
+  final zh = language == 'zh';
   if (safe >= 1000) {
-    return '${(safe / 1000).toStringAsFixed(1)} ${language == 'zh' ? '公里' : 'km'}';
+    final kilometres = safe / 1000;
+    final value =
+        wholeKilometresFrom != null && safe >= wholeKilometresFrom
+        ? '${kilometres.round()}'
+        : kilometres.toStringAsFixed(1);
+    return '$value ${zh ? '公里' : 'km'}';
   }
-  return '${safe.round()} ${language == 'zh' ? '米' : 'm'}';
+  return '${safe.round()} ${zh ? '米' : 'm'}';
 }

@@ -10,9 +10,11 @@
 //   xcrun simctl launch <udid> co.waybi.ios
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:waybi_mobile/data/camera_repository.dart';
 import 'package:waybi_mobile/data/transit_lane_repository.dart';
@@ -33,8 +35,8 @@ import 'package:waybi_mobile/providers/independent_map_renderer.dart';
 import 'package:waybi_mobile/providers/independent_routing_provider.dart';
 import 'package:waybi_mobile/providers/provider_contracts.dart';
 import 'package:waybi_mobile/theme/waybi_theme.dart';
+import 'package:waybi_mobile/widgets/companion_search_prompt.dart';
 import 'package:waybi_mobile/widgets/independent_navigation_overlay.dart';
-import 'package:waybi_mobile/widgets/map_layer_sheet.dart';
 import 'package:waybi_mobile/widgets/navigation_overlay.dart';
 import 'package:waybi_mobile/widgets/plus_page.dart';
 import 'package:waybi_mobile/widgets/route_preview_sheet.dart';
@@ -131,7 +133,10 @@ class StoreShotApp extends StatelessWidget {
         speedLimitKph: 50,
         position: _laneTurnAhead,
       ),
-      _ => PlusPage(unlock: WaybiUnlock(supportsStore: false), language: language),
+      _ => PlusPage(
+        unlock: WaybiUnlock(store: _ListedStore(), supportsStore: true),
+        language: language,
+      ),
     },
   );
 }
@@ -217,24 +222,29 @@ double? _cameraAhead(
   return null;
 }
 
-/// 140 m before the first Dominion Road bus lane on the route.
+/// 140 m before a Dominion Road bus lane, preferring one well past the
+/// roundabout at the start of the road.
 double? _busLaneAhead(
   RouteOption route,
   _Track track,
   _ShotData data,
   DriveEngine engine,
 ) {
-  for (final match in matchTransitLanes(route, data.lanes)) {
-    if (match.lane.roadName != 'Dominion Road' || match.startMeters < 400) {
-      continue;
-    }
-    engine.upcomingTransitLane = TransitLaneNotice(
-      match: match,
-      distanceMeters: 140,
-    );
-    return match.startMeters - 140;
-  }
-  return null;
+  final dominion = [
+    for (final match in matchTransitLanes(route, data.lanes))
+      if (match.lane.roadName == 'Dominion Road' && match.startMeters >= 400)
+        match,
+  ];
+  if (dominion.isEmpty) return null;
+  final match = dominion.firstWhere(
+    (match) => match.startMeters >= 1500,
+    orElse: () => dominion.first,
+  );
+  engine.upcomingTransitLane = TransitLaneNotice(
+    match: match,
+    distanceMeters: 140,
+  );
+  return match.startMeters - 140;
 }
 
 /// 160 m before the first turn that has lane guidance.
@@ -260,6 +270,48 @@ double? _laneTurnAhead(
 double? _stepAlong(RouteStepInfo step, RouteOption route) =>
     step.alongRouteMeters ??
     const RouteCameraMatcher().project(step.location, route.points)?.alongMeters;
+
+/// The viewport that shows [points] inside the part of the screen that
+/// [padding] leaves visible (MapLibre's 512-point Web Mercator world).
+MapViewportState _fitViewport(
+  List<GeoPoint> points,
+  Size screen,
+  EdgeInsets padding, {
+  double maxZoom = 15,
+}) {
+  double x(double lon) => (lon + 180) / 360;
+  double y(double lat) {
+    final s = math.sin(lat * math.pi / 180);
+    return .5 - math.log((1 + s) / (1 - s)) / (4 * math.pi);
+  }
+
+  final xs = points.map((p) => x(p.longitude)).toList();
+  final ys = points.map((p) => y(p.latitude)).toList();
+  final west = xs.reduce(math.min), east = xs.reduce(math.max);
+  final north = ys.reduce(math.min), south = ys.reduce(math.max);
+  final width = screen.width - padding.horizontal;
+  final height = screen.height - padding.vertical;
+  final zoom = math
+      .min(
+        math.log(width / (512 * math.max(east - west, 1e-9))) / math.ln2,
+        math.log(height / (512 * math.max(south - north, 1e-9))) / math.ln2,
+      )
+      .clamp(2.0, maxZoom);
+  final world = 512 * math.pow(2, zoom);
+  // Shift the camera centre so the bounds sit in the visible window.
+  final centreX =
+      (west + east) / 2 -
+      (padding.left + width / 2 - screen.width / 2) / world;
+  final centreY =
+      (north + south) / 2 -
+      (padding.top + height / 2 - screen.height / 2) / world;
+  final n = math.pi - 2 * math.pi * centreY;
+  final lat = 180 / math.pi * math.atan(.5 * (math.exp(n) - math.exp(-n)));
+  return MapViewportState(
+    center: GeoPoint(lat, centreX * 360 - 180),
+    zoom: zoom.toDouble(),
+  );
+}
 
 class _NavigationShot extends StatefulWidget {
   const _NavigationShot({
@@ -504,8 +556,8 @@ class _JourneyBriefShotState extends State<_JourneyBriefShot> {
   RoutePlan? plan;
   Map<String, RouteCameraSummary> cameras = const {};
   Map<String, RoutePreferenceSummary> preferences = const {};
-  List<SafetyCamera> all = const [];
-  RouteMapRenderer? renderer;
+  List<SafetyCamera> onRoute = const [];
+  MapRenderer? renderer;
   String? error;
 
   @override
@@ -547,7 +599,13 @@ class _JourneyBriefShotState extends State<_JourneyBriefShot> {
         plan = routes;
         cameras = summaries;
         preferences = scores;
-        all = data.cameras;
+        onRoute = [
+          for (final match in const RouteCameraMatcher().match(
+            routes.options.first,
+            data.cameras,
+          ))
+            match.camera,
+        ];
       });
       WidgetsBinding.instance.addPostFrameCallback((_) => _fit());
     } catch (e) {
@@ -559,10 +617,18 @@ class _JourneyBriefShotState extends State<_JourneyBriefShot> {
     final map = renderer, routes = plan;
     if (map == null || routes == null || !mounted) return;
     final box = sheetKey.currentContext?.findRenderObject() as RenderBox?;
+    final screen = MediaQuery.sizeOf(context);
+    final sheet = (box?.size.height ?? screen.height * .55).clamp(
+      0.0,
+      screen.height - 300,
+    );
     unawaited(
-      map.fitRoute(
-        routes.options.first.points,
-        bottomInset: (box?.size.height ?? 420) + 12,
+      map.moveTo(
+        _fitViewport(
+          routes.options.first.points,
+          screen,
+          EdgeInsets.fromLTRB(48, 110, 48, sheet + 36),
+        ),
       ),
     );
   }
@@ -588,7 +654,7 @@ class _JourneyBriefShotState extends State<_JourneyBriefShot> {
               locationEnabled: false,
               moving: false,
               language: widget.language,
-              cameras: all,
+              cameras: onRoute,
               onCamera: (_) {},
               roadEvents: const [],
               onRoadEvent: (_) {},
@@ -605,7 +671,7 @@ class _JourneyBriefShotState extends State<_JourneyBriefShot> {
               explorePlaces: const [],
               onExplorePlace: (_) {},
               onReady: (map) {
-                if (map is RouteMapRenderer) renderer = map;
+                renderer = map;
                 _fit();
                 Future<void>.delayed(const Duration(seconds: 3), _fit);
               },
@@ -652,7 +718,7 @@ class _JourneyBriefShotState extends State<_JourneyBriefShot> {
   }
 }
 
-/// The national camera layer over Auckland and Waikato, with the layer sheet.
+/// The home map over Auckland with the national NZTA camera layer.
 class _CameraMapShot extends StatefulWidget {
   const _CameraMapShot({required this.language});
   final String language;
@@ -661,8 +727,10 @@ class _CameraMapShot extends StatefulWidget {
 }
 
 class _CameraMapShotState extends State<_CameraMapShot> {
+  /// The Auckland isthmus, from the North Shore to Manukau.
+  static const _bounds = [GeoPoint(-37.03, 174.66), GeoPoint(-36.76, 174.90)];
   _ShotData? data;
-  bool sheetShown = false;
+  MapRenderer? renderer;
 
   @override
   void initState() {
@@ -674,27 +742,16 @@ class _CameraMapShotState extends State<_CameraMapShot> {
     );
   }
 
-  void _showSheet() {
-    if (sheetShown || !mounted) return;
-    sheetShown = true;
-    final loaded = data!;
-    unawaited(
-      showModalBottomSheet<void>(
-        context: context,
-        useSafeArea: true,
-        isScrollControlled: true,
-        showDragHandle: false,
-        backgroundColor: Colors.transparent,
-        barrierColor: Colors.black.withValues(alpha: .18),
-        builder: (_) => MapLayerSheet(
-          settings: const MapLayerSettings(),
-          mapProvider: MapProvider.independent,
-          language: widget.language,
-          transitLaneCount: loaded.lanes.length,
-          onChanged: (_) {},
-        ),
-      ),
-    );
+  MapViewportState _viewport(BuildContext context) => _fitViewport(
+    _bounds,
+    MediaQuery.sizeOf(context),
+    EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 120, 20, 60),
+  );
+
+  void _fit() {
+    final map = renderer;
+    if (map == null || !mounted) return;
+    unawaited(map.moveTo(_viewport(context)));
   }
 
   @override
@@ -702,34 +759,89 @@ class _CameraMapShotState extends State<_CameraMapShot> {
     final loaded = data;
     if (loaded == null) return const Scaffold(body: SizedBox.expand());
     return Scaffold(
-      body: IndependentMapRenderer(
-        initialViewport: const MapViewportState(
-          center: GeoPoint(-37.62, 175.1),
-          zoom: 7.15,
-        ),
-        layers: const MapLayerSettings(),
-        locationMarker: LocationMarkerStyle.kiwi,
-        locationEnabled: false,
-        moving: false,
-        language: widget.language,
-        cameras: loaded.cameras,
-        onCamera: (_) {},
-        roadEvents: const [],
-        onRoadEvent: (_) {},
-        trafficSegments: const [],
-        routePaths: const [],
-        selectedPlace: null,
-        explorePlaces: const [],
-        onExplorePlace: (_) {},
-        onReady: (_) => Future<void>.delayed(
-          const Duration(seconds: 4),
-          _showSheet,
-        ),
-        onViewportChanged: (_) {},
-        onMapPlace: (_) {},
-        onUserPan: () {},
-        onBlankTap: () {},
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: IndependentMapRenderer(
+              initialViewport: _viewport(context),
+              layers: const MapLayerSettings(),
+              locationMarker: LocationMarkerStyle.kiwi,
+              locationEnabled: false,
+              moving: false,
+              language: widget.language,
+              cameras: loaded.cameras,
+              onCamera: (_) {},
+              roadEvents: const [],
+              onRoadEvent: (_) {},
+              trafficSegments: const [],
+              routePaths: const [],
+              selectedPlace: null,
+              explorePlaces: const [],
+              onExplorePlace: (_) {},
+              onReady: (map) {
+                renderer = map;
+                _fit();
+                Future<void>.delayed(const Duration(seconds: 3), _fit);
+              },
+              onViewportChanged: (_) {},
+              onMapPlace: (_) {},
+              onUserPan: () {},
+              onBlankTap: () {},
+            ),
+          ),
+          Positioned(
+            top: MediaQuery.paddingOf(context).top + 8,
+            left: 16,
+            right: 16,
+            child: CompanionSearchPrompt(
+              marker: LocationMarkerStyle.kiwi,
+              language: widget.language,
+              currentLocation: _skyTower.location,
+              loadSuggestions: (_) async => const [],
+              onSuggestionSelected: (_) {},
+              onSearch: (_) {},
+            ),
+          ),
+        ],
       ),
     );
   }
+}
+
+/// The App Store as StoreKit lists the two Waybi Plus products. Nothing is
+/// bought: the page only reads the price and whether the trial exists.
+class _ListedStore extends AppStoreClient {
+  @override
+  Stream<List<PurchaseDetails>> get updates => const Stream.empty();
+  @override
+  Future<bool> available() async => true;
+  @override
+  Future<ProductDetailsResponse> products(Set<String> ids) async =>
+      ProductDetailsResponse(
+        productDetails: [
+          ProductDetails(
+            id: UnlockProducts.full,
+            title: 'Waybi Plus',
+            description: 'One-time unlock',
+            price: unlockFallbackPrice,
+            rawPrice: 19.99,
+            currencyCode: 'NZD',
+          ),
+          ProductDetails(
+            id: UnlockProducts.trial,
+            title: '7-day Trial',
+            description: 'Free trial',
+            price: r'NZ$0.00',
+            rawPrice: 0,
+            currencyCode: 'NZD',
+          ),
+        ],
+        notFoundIDs: const [],
+      );
+  @override
+  Future<bool> buy(PurchaseParam param) async => false;
+  @override
+  Future<void> restore() async {}
+  @override
+  Future<void> complete(PurchaseDetails purchase) async {}
 }

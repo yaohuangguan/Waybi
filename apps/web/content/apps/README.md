@@ -1,7 +1,7 @@
 # Pages for the separate Waybi apps
 
-Each Waybi app that lives in its own repository (Waybi Road Code first, then Clover 识字 and
-Waybi & Friends) gets three pages on waybi.co:
+Each Waybi app that lives in its own repository (Waybi Road Code, Clover 识字 and
+Waybi & Friends, at `/road-code/`, `/clover/` and `/friends/`) gets three pages on waybi.co:
 
 | Page | URL | Used as |
 | --- | --- | --- |
@@ -15,7 +15,9 @@ Waybi & Friends) gets three pages on waybi.co:
   the App Store id and the page titles and descriptions.
 - `privacy.md` and `support.md` are copied word for word from the app's own repository
   (`release/privacy.md` and `release/support.md`). The app repository is the source; when
-  its text changes, copy the files here again.
+  its text changes, copy the files here again. The generator understands headings,
+  paragraphs, `- ` lists, `|` tables (header row, then a `| --- |` divider row) and a `---`
+  line between the English and Chinese halves.
 - `node scripts/generate-app-pages.mjs` writes the HTML into `apps/web/public/<slug>/`.
   `pnpm build:web` runs it, and CI fails if the committed HTML is out of date.
 - `app.json` can add more pages under `pages` (Clover's `stroke-data` page). Each one is

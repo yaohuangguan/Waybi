@@ -1,0 +1,82 @@
+{
+  "slug": "friends",
+  "name": "Waybi & Friends",
+  "appStoreName": "Waybi & Friends: Pet Pals",
+  "appStoreId": "6849663998",
+  "appStoreLive": false,
+  "updated": "2026-12-20",
+  "category": "LifestyleApplication",
+  "landing": {
+    "title": "Waybi & Friends: raise a pet with your bestie",
+    "description": "Raise Sett the corgi, Clover the cat or Waybi the kiwi with your partner or bestie. Feed, play and focus together, and see your pal's latest on your Home Screen.",
+    "eyebrow": "WAYBI & FRIENDS · PET PALS",
+    "h1": "Some pets are raised by two.",
+    "intro": "Invite your partner, bestie or study buddy with a link or a 6-letter code, choose Sett the corgi, Clover the tabby cat or Waybi the kiwi, and raise them together. What your pal just did shows up on your Home Screen and Lock Screen.",
+    "availability": "Coming soon to the App Store for iPhone. Free.",
+    "availabilityLive": "Download Waybi & Friends on the App Store",
+    "shots": [
+      {
+        "src": "/friends/pals-en.jpg",
+        "alt": "The Pals screen: Sett the corgi at level 13, a 13-day streak, and buttons to feed, play, check in, poke and focus together"
+      },
+      {
+        "src": "/friends/widgets-en.jpg",
+        "alt": "Home Screen widgets showing that Leo fed Sett five minutes ago, with Feed and Poke buttons"
+      },
+      {
+        "src": "/friends/pokes-zh.jpg",
+        "alt": "Choosing a preset poke in Chinese, such as 想你了 (miss you) and 晚安 (good night)"
+      }
+    ],
+    "sections": [
+      [
+        "Care for your pet together",
+        "Feed, play and check in every day, and your pet grows from baby to grown-up as you both care for it. Check in on the same day to build a streak. Seasonal events, like summer in Aotearoa and the Year of the Goat, add bonus rewards."
+      ],
+      [
+        "Your pal, on your Home Screen",
+        "Home Screen and Lock Screen widgets show what your pal just did, and you can feed or poke right from the widget. Send a little poke: hi, miss you, good luck, good night and more."
+      ],
+      [
+        "Focus together",
+        "Start a 15, 25 or 50 minute focus session and both timers show on your Lock Screen and in the Dynamic Island. Focusing at the same time earns a bonus."
+      ],
+      [
+        "Made for two",
+        "There are no strangers, no chat and no ads. Pokes are friendly presets, only your pal sees your nickname, and you can leave the pair or delete your data at any time. No pal yet? Try everything first with a demo friend that lives only on your phone. The cosy room, little trips, journal and keepsakes are still there when you want quiet time on your own."
+      ]
+    ],
+    "zh": {
+      "h2": "有些宠物，要两个人一起养",
+      "intro": "用链接或 6 位共养码邀请你的恋人、闺蜜或学习搭子，选一只柯基 Sett、虎斑猫 Clover 或几维鸟 Waybi，一起把它养大。对方刚做了什么，会直接出现在你的桌面和锁屏上。",
+      "sections": [
+        [
+          "一起照顾它",
+          "每天喂食、玩耍、打卡，宠物会在你们的照顾下从幼年长到成年。两个人同一天都打卡，连续天数就会增长。节日活动（新西兰的夏天、羊年春节等）带来额外奖励。"
+        ],
+        [
+          "搭档的动态，就在桌面上",
+          "主屏幕和锁屏小组件显示搭档刚做了什么，还能直接在小组件上喂食、戳一下。戳一下：嗨、想你了、加油、晚安……"
+        ],
+        [
+          "一起专注",
+          "一起专注 15、25 或 50 分钟，双方的倒计时显示在锁屏和灵动岛上，同时专注奖励更多。"
+        ],
+        [
+          "只为两个人设计",
+          "没有陌生人、没有聊天、没有广告。“戳一下”都是预设的友好内容，你的昵称只有搭档能看到，随时可以结束共养或删除数据。还没有搭档？先和只存在于你手机上的演示搭档把所有功能试一遍。想一个人安静一会儿时，小屋、小旅行、旅行册和纪念品都还在。"
+        ]
+      ],
+      "note": "Waybi & Friends 完全免费，支持中英文界面。"
+    },
+    "note": "Waybi & Friends is free, in English and Simplified Chinese."
+  },
+  "privacy": {
+    "title": "Privacy policy · Waybi & Friends",
+    "description": "Waybi & Friends has no account, ads or tracking. To raise a pet with a pal it keeps a random device ID and your pet's activity, shared only with the person you invited."
+  },
+  "support": {
+    "title": "Support · Waybi & Friends",
+    "description": "Help with Waybi & Friends: starting a pair, invite codes, the demo friend, widgets, focus sessions, leaving a pair and deleting your Pals data."
+  }
+}

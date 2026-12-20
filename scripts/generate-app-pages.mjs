@@ -1,4 +1,4 @@
-// Builds the public pages of each separate Waybi app (for example Waybi Road Code):
+// Builds the public pages of each separate Waybi app (Road Code, Clover 识字, Waybi & Friends):
 // a landing page at /<slug>/ plus /<slug>/privacy/ and /<slug>/support/.
 // Sources live in apps/web/content/apps/<slug>/: app.json for the landing page and
 // privacy.md / support.md copied from the app's own repository (its release/ folder).
@@ -28,10 +28,19 @@ function inline(text) {
     .replace(/(^|[\s(>])support@waybi\.co(?![^<]*<\/a>)/g, `$1<a href="mailto:${email}">${email}</a>`);
 }
 
+// A "| a | b |" table: the first row is the header, the second the "| --- |" divider.
+const cells = (row) => row.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((cell) => cell.trim());
+function renderTable(rows) {
+  const [header, , ...body] = rows.map(cells);
+  const head = `<thead><tr>${header.map((cell) => `<th scope="col">${inline(cell)}</th>`).join('')}</tr></thead>`;
+  const rest = body.map((row) => `<tr>${row.map((cell) => `<td>${inline(cell)}</td>`).join('')}</tr>`).join('');
+  return `<div class="table-wrap"><table>${head}<tbody>${rest}</tbody></table></div>`;
+}
+
 // Block markdown for the policy files: headings, paragraphs (lines kept with <br>),
-// "- " lists and "---" between the English and Chinese halves. The first part's
-// "#" heading is the page H1; a later part's headings drop one level and the part
-// is marked lang="zh-Hans" when its heading is Chinese, so "#<heading>" anchors work.
+// "- " lists, "|" tables and "---" between the English and Chinese halves. The first
+// part's "#" heading is the page H1; a later part's headings drop one level and the
+// part is marked lang="zh-Hans" when its heading is Chinese, so "#<heading>" anchors work.
 function renderMarkdown(markdown) {
   const parts = markdown.replace(/\r\n/g, '\n').split(/\n---\n/);
   let h1 = '';
@@ -39,15 +48,24 @@ function renderMarkdown(markdown) {
     const out = [];
     let paragraph = [];
     let list = [];
+    let table = [];
     const flush = () => {
       if (paragraph.length) out.push(`<p>${paragraph.map(inline).join('<br>')}</p>`);
       if (list.length) out.push(`<ul>${list.map((item) => `<li>${inline(item)}</li>`).join('')}</ul>`);
+      if (table.length) {
+        if (table.length < 2 || !/^\|?\s*:?-{3,}/.test(table[1])) throw new Error(`Table without a "| --- |" divider: ${table[0]}`);
+        out.push(renderTable(table));
+      }
       paragraph = [];
       list = [];
+      table = [];
     };
     for (const line of part.split('\n')) {
       const heading = line.match(/^(#{1,3})\s+(.*)$/);
-      if (heading) {
+      if (/^\|/.test(line)) {
+        if (paragraph.length || list.length) flush();
+        table.push(line);
+      } else if (heading) {
         flush();
         const level = heading[1].length + (index > 0 ? 1 : 0);
         const text = heading[2].trim();
@@ -57,12 +75,12 @@ function renderMarkdown(markdown) {
         }
         out.push(`<h${level} id="${esc(anchor(text))}">${inline(text)}</h${level}>`);
       } else if (/^-\s+/.test(line)) {
-        if (paragraph.length) flush();
+        if (paragraph.length || table.length) flush();
         list.push(line.replace(/^-\s+/, ''));
       } else if (!line.trim()) {
         flush();
       } else {
-        if (list.length) flush();
+        if (list.length || table.length) flush();
         paragraph.push(line.trim());
       }
     }

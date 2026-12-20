@@ -6,3 +6,8 @@ main hr{border:0;border-top:1px solid var(--line);margin:44px 0}
 main h3{font-size:19px;line-height:1.4;margin:28px 0 12px}
 .note{font-size:14px;color:var(--muted)}.links{font-weight:650}
 @media (max-width:640px){.shots{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.shots img{border-radius:12px}}
+.table-wrap{overflow-x:auto;margin:0 0 24px}
+main table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.5}
+main th,main td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+main th{font-weight:650;background:#f4f1ea}
+@media (max-width:640px){main table{font-size:14px;min-width:560px}}

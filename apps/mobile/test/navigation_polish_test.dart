@@ -88,7 +88,7 @@ void main() {
     expect(find.text('预计到达 '), findsOneWidget);
     expect(find.text('交通 '), findsOneWidget);
     expect(find.text('摄像头 '), findsOneWidget);
-    expect(find.text('停车 '), findsOneWidget);
+    expect(find.text('停车 '), findsNothing);
     expect(find.text('添加途经点'), findsOneWidget);
     expect(find.text('保存'), findsOneWidget);
   });

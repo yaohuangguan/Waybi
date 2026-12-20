@@ -101,6 +101,35 @@ void main() {
       provider.dispose();
     },
   );
+
+  test('no itinerary is a no-route answer, not a service failure', () async {
+    final empty = IndependentTransitRoutingProvider(
+      baseUrl: 'https://motis.test',
+      client: MockClient(
+        (_) async => http.Response(jsonEncode({'itineraries': []}), 200),
+      ),
+    );
+    await expectLater(
+      empty.route(
+        origin: const GeoPoint(-36.848, 174.762),
+        destination: const GeoPoint(-37.138, 175.540),
+        language: 'en',
+      ),
+      throwsA(isA<NoTransitRouteError>()),
+    );
+    final down = IndependentTransitRoutingProvider(
+      baseUrl: 'https://motis.test',
+      client: MockClient((_) async => http.Response('busy', 503)),
+    );
+    await expectLater(
+      down.route(
+        origin: const GeoPoint(-36.848, 174.762),
+        destination: const GeoPoint(-37.138, 175.540),
+        language: 'en',
+      ),
+      throwsA(allOf(isA<StateError>(), isNot(isA<NoTransitRouteError>()))),
+    );
+  });
 }
 
 String _encodePolyline6(List<GeoPoint> points) {

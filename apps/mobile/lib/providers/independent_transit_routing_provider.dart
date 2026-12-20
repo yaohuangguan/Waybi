@@ -7,6 +7,12 @@ import '../domain/geo_math.dart';
 import '../domain/map_provider.dart';
 import '../domain/route_option.dart';
 
+/// Thrown when the transit planner answers but has no itinerary for the trip,
+/// as opposed to a network or service failure that is worth retrying.
+class NoTransitRouteError extends StateError {
+  NoTransitRouteError() : super('No public-transport route available');
+}
+
 /// Provider-neutral public-transport routing for the independent map stack.
 ///
 /// The endpoint speaks the MOTIS v6 API, so production can point this at a
@@ -71,9 +77,7 @@ class IndependentTransitRoutingProvider {
         .where((route) => route.points.length >= 2 && route.transit.isNotEmpty)
         .take(3)
         .toList(growable: false);
-    if (itineraries.isEmpty) {
-      throw StateError('No public-transport route available');
-    }
+    if (itineraries.isEmpty) throw NoTransitRouteError();
 
     return RoutePlan(
       options: itineraries,

@@ -117,6 +117,19 @@ String _modeLabel(WaybiTravelMode mode, {required bool isChinese}) =>
       WaybiTravelMode.bicycle => isChinese ? '骑行' : 'Bike',
     };
 
+/// What a mode tab shows before it has a route: modes load when tapped, so
+/// the tab reads as a dash until then, like every other unrequested mode.
+String _pendingModeLabel({
+  required bool transit,
+  required bool loading,
+  required bool unavailable,
+  required bool isChinese,
+}) {
+  if (transit && loading) return isChinese ? '加载中…' : 'Loading…';
+  if (unavailable) return isChinese ? '无路线' : 'No route';
+  return '—';
+}
+
 String _cameraTypeLabel(String value, {required bool isChinese}) {
   if (!isChinese) return value;
   return switch (value.toLowerCase()) {
@@ -167,6 +180,8 @@ class RoutePreviewSheet extends StatelessWidget {
     this.onRoadEvent,
     this.canRequestTransit = false,
     this.canRequestModes = false,
+    this.transitLoading = false,
+    this.transitUnavailable = false,
     required this.customOrigin,
     required this.onModeChanged,
     required this.onRouteSelected,
@@ -205,6 +220,10 @@ class RoutePreviewSheet extends StatelessWidget {
   final VoidCallback? onRetry;
   final bool canRequestTransit;
   final bool canRequestModes;
+
+  /// Public transport is fetched on demand; these describe that request.
+  final bool transitLoading;
+  final bool transitUnavailable;
   final bool customOrigin;
   final ValueChanged<WaybiTravelMode> onModeChanged;
   final ValueChanged<RouteOption> onRouteSelected;
@@ -401,17 +420,23 @@ class RoutePreviewSheet extends StatelessWidget {
                           child: Builder(
                             builder: (context) {
                               final hasRoute = plan.forMode(mode).isNotEmpty;
+                              final transit = mode == WaybiTravelMode.transit;
+                              final noTransit =
+                                  transit && !hasRoute && transitUnavailable;
                               final available =
                                   hasRoute ||
-                                  canRequestModes ||
-                                  (canRequestTransit &&
-                                      mode == WaybiTravelMode.transit);
+                                  (!noTransit &&
+                                      (canRequestModes ||
+                                          (canRequestTransit && transit)));
                               final disabled =
                                   !available ||
                                   (selectedParkingId != null &&
                                       mode != WaybiTravelMode.drive);
                               return InkWell(
-                                onTap: disabled || busy
+                                onTap:
+                                    disabled ||
+                                        busy ||
+                                        (transit && transitLoading)
                                     ? null
                                     : () => onModeChanged(mode),
                                 borderRadius: BorderRadius.circular(14),
@@ -458,14 +483,12 @@ class RoutePreviewSheet extends StatelessWidget {
                                         ),
                                         Text(
                                           !hasRoute
-                                              ? (mode ==
-                                                            WaybiTravelMode
-                                                                .transit &&
-                                                        canRequestTransit
-                                                    ? (isChinese
-                                                          ? '加载'
-                                                          : 'Load')
-                                                    : '—')
+                                              ? _pendingModeLabel(
+                                                  transit: transit,
+                                                  loading: transitLoading,
+                                                  unavailable: noTransit,
+                                                  isChinese: isChinese,
+                                                )
                                               : _duration(
                                                   plan
                                                       .forMode(mode)
@@ -700,7 +723,11 @@ class RoutePreviewSheet extends StatelessWidget {
                     if (selected.mode == WaybiTravelMode.transit &&
                         selected.transit.isNotEmpty)
                       _TransitDetails(route: selected, isChinese: isChinese),
-                    if (selectedMode == WaybiTravelMode.drive)
+                    if (selectedMode == WaybiTravelMode.drive &&
+                        (parkingLoading ||
+                            parkingPlaces.isNotEmpty ||
+                            selectedParkingId != null ||
+                            onDirectDestination != null))
                       _ParkingChoices(
                         places: parkingPlaces,
                         selectedId: selectedParkingId,
@@ -1142,6 +1169,10 @@ class _JourneyBrief extends StatelessWidget {
     return isChinese ? '顺畅' : 'Clear';
   }
 
+  /// Parking only earns a chip when there is something to say about it.
+  bool get _hasParkingNews =>
+      selectedParkingId != null || parkingLoading || parkingPlaces.isNotEmpty;
+
   String _parkingLabel() {
     if (selectedParkingId != null) {
       for (final place in parkingPlaces) {
@@ -1152,7 +1183,6 @@ class _JourneyBrief extends StatelessWidget {
       return isChinese ? '已选择' : 'Selected';
     }
     if (parkingLoading) return isChinese ? '查找中' : 'Checking';
-    if (parkingPlaces.isEmpty) return isChinese ? '暂无数据' : 'No data';
     final nearest = parkingPlaces.reduce(
       (a, b) => a.distanceMeters <= b.distanceMeters ? a : b,
     );
@@ -1220,7 +1250,7 @@ class _JourneyBrief extends StatelessWidget {
                   label: isChinese ? '摄像头' : 'Cameras',
                   value: '${cameraSummary.count}',
                 ),
-              if (route.mode == WaybiTravelMode.drive)
+              if (route.mode == WaybiTravelMode.drive && _hasParkingNews)
                 _BriefStat(
                   icon: Icons.local_parking_rounded,
                   label: isChinese ? '停车' : 'Parking',

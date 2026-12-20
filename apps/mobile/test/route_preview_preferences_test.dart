@@ -149,7 +149,7 @@ void main() {
 
     await tester.pumpWidget(_sheet(isChinese: true));
     expect(find.text('停车 '), findsNothing);
-    expect(find.text('暂无数据'), findsNothing);
+    expect(find.text('附近停车'), findsNothing);
   });
 }
 

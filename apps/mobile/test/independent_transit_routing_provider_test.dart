@@ -127,9 +127,7 @@ void main() {
         destination: const GeoPoint(-37.138, 175.540),
         language: 'en',
       ),
-      throwsA(
-        allOf(isA<StateError>(), isNot(isA<NoTransitRouteError>())),
-      ),
+      throwsA(allOf(isA<StateError>(), isNot(isA<NoTransitRouteError>()))),
     );
   });
 }

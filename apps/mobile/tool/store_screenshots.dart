@@ -576,13 +576,12 @@ class _JourneyBriefShotState extends State<_JourneyBriefShot> {
   Future<void> _load() async {
     try {
       final data = await _ShotData.load();
-      final drive = await IndependentRoutingProvider(useWaybiProxy: true)
-          .route(
-            origin: _skyTower.location,
-            destination: _thames.location,
-            language: widget.language,
-            mode: WaybiTravelMode.drive,
-          );
+      final drive = await IndependentRoutingProvider(useWaybiProxy: true).route(
+        origin: _skyTower.location,
+        destination: _thames.location,
+        language: widget.language,
+        mode: WaybiTravelMode.drive,
+      );
       // Resolve the on-demand transit tab and the parking lookup the same way
       // the app does, so the brief shows their real answers.
       var transit = const <RouteOption>[];

@@ -19,6 +19,7 @@ jobs:
       - run: node --check scripts/ios-device.mjs
       - run: node --check scripts/d1-migrate-remote.mjs
       - run: node --check scripts/asc-listing.mjs
+      - run: node scripts/generate-app-pages.mjs && git diff --exit-code -- apps/web/public
       - run: node --test scripts/d1-migrate-remote.test.mjs scripts/check-mobile-coverage.test.mjs scripts/check-cloudflare-account.test.mjs scripts/asc-beta-review.test.mjs
       - run: pnpm typecheck:server
       - run: pnpm typecheck:nz-routing

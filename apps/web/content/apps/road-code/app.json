@@ -1,0 +1,48 @@
+{
+  "slug": "road-code",
+  "name": "Waybi Road Code",
+  "appStoreName": "Waybi Road Code: 中英驾照笔试",
+  "appStoreId": "6849664478",
+  "appStoreLive": false,
+  "updated": "2026-12-20",
+  "category": "EducationalApplication",
+  "landing": {
+    "title": "Waybi Road Code: NZ learner licence test in English & 中文",
+    "description": "Practise for the New Zealand car learner licence theory test in English, Simplified Chinese or both. Mock tests in the real format: 35 questions, 32 to pass.",
+    "eyebrow": "WAYBI ROAD CODE · 中英驾照笔试",
+    "h1": "Get ready for your NZ learner licence test, in English and 中文.",
+    "intro": "Waybi Road Code is a practice app for the New Zealand car learner licence theory test. Every question, answer and explanation is in English and Simplified Chinese, and you can switch with one tap.",
+    "availability": "Coming soon to the App Store for iPhone.",
+    "availabilityLive": "Download Waybi Road Code on the App Store",
+    "shots": [
+      { "src": "/road-code/practise-en.jpg", "alt": "Home screen with the test-readiness score, today's practice and the mock test" },
+      { "src": "/road-code/bilingual.jpg", "alt": "A road sign question shown in English and Chinese together" },
+      { "src": "/road-code/mock-test-zh.jpg", "alt": "Mock test result in Chinese: 30 of 35, with the topics to brush up on" }
+    ],
+    "sections": [
+      ["Practise the way you learn best", "Show questions in English, 中文 or both stacked, and switch with one tap. 203 original practice questions cover 9 topics, from road signs and giving way to speed, alcohol and fatigue. Each answer comes with a clear explanation and the Road Code section it tests."],
+      ["Mock tests in the real format", "35 questions, 32 correct to pass, 30 minutes. Each answer is marked right or wrong straight away and can't be changed, as in the real test. A question grid lets you jump between questions and flag the ones to check. An optional practice mode lets you change answers before you submit."],
+      ["Know where you stand", "A test-readiness score and progress for every topic. Questions you get wrong wait in My mistakes until you get them right. Save tricky questions for later, and set your test date for a daily practice plan."],
+      ["Free to start, private by design", "The first two topics and two mock tests are free. Unlock everything with a one-time purchase (Family Sharing supported), or get a 30-day pass that doesn't renew. There's no account, no ads and no tracking: your progress stays on your iPhone."]
+    ],
+    "zh": {
+      "h2": "新西兰学习驾照笔试，中英双语轻松备考",
+      "intro": "Waybi Road Code 帮你备考新西兰小汽车学习驾照（Learner Licence）理论笔试。每道题的题目、选项和解析都有英文和简体中文，一键切换。",
+      "sections": [
+        ["用最适合你的方式练习", "题目可以只看中文、只看英文，或中英对照。203 道原创练习题覆盖 9 个主题，从交通标志、让行规则到速度、酒精与疲劳。每题作答后立即给出解析，并注明对应的 Road Code 章节。"],
+        ["真实格式模拟考", "35 题，答对 32 题及格，限时 30 分钟。每题作答后立刻显示对错，之后不能修改，与正式考试相同。可选“练习模式”，交卷前可以修改答案。"],
+        ["免费开始，重视隐私", "前两个主题和两次模拟考免费。可以一次性买断解锁全部内容（支持家人共享），也可以购买不会自动续费的 30 天冲刺包。无需注册，没有广告，不做追踪，学习进度只保存在你的 iPhone 上。"]
+      ],
+      "note": "Waybi Road Code 是独立的练习应用，与新西兰交通局 (NZ Transport Agency Waka Kotahi) 没有关联，也未获其认可，无法保证你一定通过考试。所有题目都是根据新西兰道路规则原创编写的，备考时也请阅读官方的 New Zealand Road Code。"
+    },
+    "note": "Waybi Road Code is an independent practice app. It is not affiliated with or endorsed by NZ Transport Agency Waka Kotahi, and it can't guarantee that you'll pass. All questions are original, written from the New Zealand road rules. Study the official New Zealand Road Code as well."
+  },
+  "privacy": {
+    "title": "Privacy policy · Waybi Road Code",
+    "description": "Waybi Road Code collects no personal information: no account, ads, analytics or tracking. Practice history and purchases stay on your iPhone."
+  },
+  "support": {
+    "title": "Support · Waybi Road Code",
+    "description": "Help with Waybi Road Code: switching between English and Chinese, mock tests, purchases, restoring, refunds, and reporting a wrong answer."
+  }
+}

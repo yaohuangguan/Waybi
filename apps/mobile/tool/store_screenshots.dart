@@ -13,6 +13,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:waybi_mobile/data/camera_repository.dart';
 import 'package:waybi_mobile/data/transit_lane_repository.dart';
 import 'package:waybi_mobile/data/unlock_store.dart';
@@ -70,12 +71,11 @@ const _museum = _Place(
   GeoPoint(-36.86036, 174.77779),
 );
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // The capture script writes "<scene> <language>" into the app's container.
-  final request = File(
-    '${Platform.environment['HOME']}/Documents/waybi-shot.txt',
-  );
+  // The capture script writes "<scene> <language>" into the app's Documents.
+  final documents = await getApplicationDocumentsDirectory();
+  final request = File('${documents.path}/waybi-shot.txt');
   final parts = request.existsSync()
       ? request.readAsStringSync().trim().split(RegExp(r'\s+'))
       : const <String>[];

@@ -25,10 +25,7 @@ void main() {
   test('search distances switch to whole kilometres from 10 km', () {
     expect(navigationMetres(9940, 'en', wholeKilometresFrom: 10000), '9.9 km');
     expect(navigationMetres(12600, 'en', wholeKilometresFrom: 10000), '13 km');
-    expect(
-      navigationMetres(12600, 'zh', wholeKilometresFrom: 10000),
-      '13 公里',
-    );
+    expect(navigationMetres(12600, 'zh', wholeKilometresFrom: 10000), '13 公里');
     expect(navigationMetres(450, 'zh', wholeKilometresFrom: 10000), '450 米');
   });
   testWidgets('compact navigation layout fits a small iPhone and expands', (

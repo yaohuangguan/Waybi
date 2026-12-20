@@ -135,8 +135,7 @@ String navigationMetres(
   final zh = language == 'zh';
   if (safe >= 1000) {
     final kilometres = safe / 1000;
-    final value =
-        wholeKilometresFrom != null && safe >= wholeKilometresFrom
+    final value = wholeKilometresFrom != null && safe >= wholeKilometresFrom
         ? '${kilometres.round()}'
         : kilometres.toStringAsFixed(1);
     return '$value ${zh ? '公里' : 'km'}';

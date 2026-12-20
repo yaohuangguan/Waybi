@@ -299,7 +299,14 @@ async function build() {
   const builds = await get(`/builds?filter[app]=${appId}&filter[version]=${buildArg}&limit=5&include=preReleaseVersion`);
   const b = builds.data.find((x) => x.attributes.processingState === "VALID");
   if (!b) throw new Error(`No VALID build ${buildArg}`);
-  if (b.attributes.usesNonExemptEncryption === null) log("  note: export compliance is not answered on this build");
+  // Export compliance: "usesNonExemptEncryption": false in the config answers it for a build
+  // whose Info.plist does not (only HTTPS and other encryption built into iOS is exempt).
+  if (b.attributes.usesNonExemptEncryption === null) {
+    if (typeof cfg.usesNonExemptEncryption === "boolean") {
+      await plan(`answer export compliance on build ${buildArg}: usesNonExemptEncryption=${cfg.usesNonExemptEncryption}`, () =>
+        asc("PATCH", `/builds/${b.id}`, { data: { type: "builds", id: b.id, attributes: { usesNonExemptEncryption: cfg.usesNonExemptEncryption } } }));
+    } else log("  note: export compliance is not answered on this build");
+  }
   await plan(`attach build ${buildArg}`, () =>
     asc("PATCH", `/appStoreVersions/${v.id}`, { data: { type: "appStoreVersions", id: v.id, relationships: { build: rel("builds", b.id) } } }));
 }

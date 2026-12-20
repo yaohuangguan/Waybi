@@ -138,17 +138,17 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(_sheet());
-    expect(find.text('Parking'), findsNothing);
+    expect(find.text('Parking '), findsNothing);
     expect(find.text('No data'), findsNothing);
     expect(find.text('Nearby parking'), findsNothing);
 
     await tester.pumpWidget(_sheet(parkingLoading: true));
-    expect(find.text('Parking'), findsOneWidget);
+    expect(find.text('Parking '), findsOneWidget);
     expect(find.text('Checking'), findsOneWidget);
     expect(find.text('Nearby parking'), findsOneWidget);
 
     await tester.pumpWidget(_sheet(isChinese: true));
-    expect(find.text('停车'), findsNothing);
+    expect(find.text('停车 '), findsNothing);
     expect(find.text('暂无数据'), findsNothing);
   });
 }

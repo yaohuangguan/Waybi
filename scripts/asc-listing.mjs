@@ -241,12 +241,16 @@ async function availability() {
   log("[availability]");
   try { const a = await get(`/apps/${appId}/appAvailabilityV2`); if (a.data) { log("  availability exists"); return; } } catch (e) { if (e.status !== 404) throw e; }
   const territories = await all("/territories?limit=200");
-  const ids = cfg.territories && cfg.territories !== "ALL" ? cfg.territories : territories.map((t) => t.id);
   // Apple wants every territory in the request, each marked available or not.
   const allIds = territories.map((t) => t.id);
+  // "territories": ["NZL"] limits sale to those; "territoriesExclude": ["CHN"] sells
+  // everywhere else, including territories Apple adds later; neither means everywhere.
+  const only = cfg.territories && cfg.territories !== "ALL" ? cfg.territories : null;
+  const excluded = cfg.territoriesExclude || [];
+  const ids = only || allIds.filter((t) => !excluded.includes(t));
   await plan(`make available in ${ids.length} of ${allIds.length} territories`, () =>
     asc("POST", `${V2}/appAvailabilities`, {
-      data: { type: "appAvailabilities", attributes: { availableInNewTerritories: !cfg.territories || cfg.territories === "ALL" },
+      data: { type: "appAvailabilities", attributes: { availableInNewTerritories: !only },
         relationships: { app: rel("apps", appId), territoryAvailabilities: { data: allIds.map((t) => ({ type: "territoryAvailabilities", id: `\${${t}}` })) } } },
       included: allIds.map((t) => ({ type: "territoryAvailabilities", id: `\${${t}}`, attributes: { available: ids.includes(t) }, relationships: { territory: rel("territories", t) } })),
     }));
@@ -295,7 +299,14 @@ async function build() {
   const builds = await get(`/builds?filter[app]=${appId}&filter[version]=${buildArg}&limit=5&include=preReleaseVersion`);
   const b = builds.data.find((x) => x.attributes.processingState === "VALID");
   if (!b) throw new Error(`No VALID build ${buildArg}`);
-  if (b.attributes.usesNonExemptEncryption === null) log("  note: export compliance is not answered on this build");
+  // Export compliance: "usesNonExemptEncryption": false in the config answers it for a build
+  // whose Info.plist does not (only HTTPS and other encryption built into iOS is exempt).
+  if (b.attributes.usesNonExemptEncryption === null) {
+    if (typeof cfg.usesNonExemptEncryption === "boolean") {
+      await plan(`answer export compliance on build ${buildArg}: usesNonExemptEncryption=${cfg.usesNonExemptEncryption}`, () =>
+        asc("PATCH", `/builds/${b.id}`, { data: { type: "builds", id: b.id, attributes: { usesNonExemptEncryption: cfg.usesNonExemptEncryption } } }));
+    } else log("  note: export compliance is not answered on this build");
+  }
   await plan(`attach build ${buildArg}`, () =>
     asc("PATCH", `/appStoreVersions/${v.id}`, { data: { type: "appStoreVersions", id: v.id, relationships: { build: rel("builds", b.id) } } }));
 }

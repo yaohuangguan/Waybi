@@ -40,9 +40,9 @@ ASC_KEY_DIR=~/Keys/apple node scripts/asc-listing.mjs 6839138309 . \
 | `version` | `version`, `copyright`, `marketingUrl`, `localizations.*.description/keywords/promotionalText/supportUrl` | renames the one open version to `version` if needed, then fills its text per language |
 | `review` | `reviewNotes`, optional `demoAccount` | App Review contact (copied from Waybi's TestFlight review contact) and notes |
 | `price` | `price: "free"` | a free price schedule with New Zealand as the base storefront (only if none exists) |
-| `availability` | `territories` (`["NZL"]`, or `"ALL"`) | where the app is sold (only if not set yet) |
+| `availability` | `territories` (`["NZL"]`, or `"ALL"`), or `territoriesExclude` (`["CHN"]`: everywhere else, and territories Apple adds later) | where the app is sold (only if not set yet) |
 | `screenshots` | `screenshots[locale][displayType] = [files]` | replaces that screenshot set |
-| `build` | `--build=N` | attaches a processed (VALID) build to the version |
+| `build` | `--build=N`, `usesNonExemptEncryption` | attaches a processed (VALID) build to the version, and answers export compliance on it if the build has no answer yet |
 
 Every section is idempotent: a second run prints nothing to change. Text
 limits (name and subtitle 30, promotional text 170, keywords 100, description

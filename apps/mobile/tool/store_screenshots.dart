@@ -6,8 +6,8 @@
 // position is a point on the real route. See docs/release/screenshots/README.md.
 //
 //   flutter build ios --simulator --debug -t tool/store_screenshots.dart
-//   SIMCTL_CHILD_WAYBI_SHOT=1 SIMCTL_CHILD_WAYBI_LANG=zh \
-//     xcrun simctl launch <udid> co.waybi.ios
+//   echo "1 zh" > "$(xcrun simctl get_app_container <udid> co.waybi.ios data)/Documents/waybi-shot.txt"
+//   xcrun simctl launch <udid> co.waybi.ios
 import 'dart:async';
 import 'dart:io';
 
@@ -72,13 +72,19 @@ const _museum = _Place(
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  final env = Platform.environment;
+  // The capture script writes "<scene> <language>" into the app's container.
+  final request = File(
+    '${Platform.environment['HOME']}/Documents/waybi-shot.txt',
+  );
+  final parts = request.existsSync()
+      ? request.readAsStringSync().trim().split(RegExp(r'\s+'))
+      : const <String>[];
   final shot =
-      int.tryParse(env['WAYBI_SHOT'] ?? '') ??
+      int.tryParse(parts.isEmpty ? '' : parts.first) ??
       const int.fromEnvironment('WAYBI_SHOT', defaultValue: 1);
-  final language =
-      env['WAYBI_LANG'] ??
-      const String.fromEnvironment('WAYBI_LANG', defaultValue: 'en');
+  final language = parts.length > 1
+      ? parts[1]
+      : const String.fromEnvironment('WAYBI_LANG', defaultValue: 'en');
   // Shot 5 shows the Chinese voice UI in both sets.
   runApp(StoreShotApp(shot: shot, language: shot == 5 ? 'zh' : language));
 }
@@ -313,7 +319,14 @@ class _NavigationShotState extends State<_NavigationShot> {
       if (position == null) throw StateError('No scene position on route');
       engine
         ..speedKph = widget.speedKph
-        ..speedLimitKph = widget.speedLimitKph;
+        ..speedLimitKph = widget.speedLimitKph
+        ..routeCameras = [
+          for (final match in const RouteCameraMatcher().match(
+            chosen,
+            loaded.cameras,
+          ))
+            if (match.alongMeters >= position) match,
+        ];
       final steps = [
         for (final step in chosen.steps)
           if ((_stepAlong(step, chosen) ?? -1) > position + 5) step,

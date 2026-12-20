@@ -90,6 +90,38 @@
       "keywordsNote": "Not indexed for search in the NZ or AU storefronts (Apple's App Store localizations table); shown to Chinese-language devices, and indexed in storefronts that support Simplified Chinese, such as the US and Singapore."
     }
   },
+  "screenshots": {
+    "en-AU": {
+      "APP_IPHONE_67": [
+        "docs/release/screenshots/en-AU/01.png",
+        "docs/release/screenshots/en-AU/02.png",
+        "docs/release/screenshots/en-AU/03.png",
+        "docs/release/screenshots/en-AU/04.png",
+        "docs/release/screenshots/en-AU/05.png",
+        "docs/release/screenshots/en-AU/06.png"
+      ]
+    },
+    "en-GB": {
+      "APP_IPHONE_67": [
+        "docs/release/screenshots/en-AU/01.png",
+        "docs/release/screenshots/en-AU/02.png",
+        "docs/release/screenshots/en-AU/03.png",
+        "docs/release/screenshots/en-AU/04.png",
+        "docs/release/screenshots/en-AU/05.png",
+        "docs/release/screenshots/en-AU/06.png"
+      ]
+    },
+    "zh-Hans": {
+      "APP_IPHONE_67": [
+        "docs/release/screenshots/zh-Hans/01.png",
+        "docs/release/screenshots/zh-Hans/02.png",
+        "docs/release/screenshots/zh-Hans/03.png",
+        "docs/release/screenshots/zh-Hans/04.png",
+        "docs/release/screenshots/zh-Hans/05.png",
+        "docs/release/screenshots/zh-Hans/06.png"
+      ]
+    }
+  },
   "pending": [
     "Legal operator/copyright name and App Store Connect team details",
     "Public support mailbox forwarding verified end to end",

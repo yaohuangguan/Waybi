@@ -6,14 +6,25 @@ name: iOS TestFlight
 # provisioning profiles, so no .p12 or .mobileprovision lives in the repo or in
 # secrets. Setup and secrets: docs/release/testflight-ci.md.
 #
-# - Run workflow (workflow_dispatch): signed archive + upload to TestFlight.
+# - After CI passes on main (workflow_run): if the app (apps/mobile, packages)
+#   changed since the build tagged released/ios, a signed archive goes to
+#   TestFlight with the next free build number from App Store Connect and is
+#   handed to the internal testers. Merging is the release; nobody needs to
+#   raise +N in pubspec.yaml. A failed or skipped run is caught up by the next.
+# - Run workflow (workflow_dispatch): the same, changed or not, with an optional
+#   build number, or a signed IPA artifact only.
 # - Pull request touching this file: unsigned archive only (dry run, no secrets).
+# Submitting a version to App Store review stays a separate, deliberate step.
 
 on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       build_number:
-        description: 'CFBundleVersion. Empty = the +N in apps/mobile/pubspec.yaml. Must be higher than any build already uploaded for this version.'
+        description: 'CFBundleVersion. Empty = one above the highest build in App Store Connect (at least the +N in apps/mobile/pubspec.yaml).'
         required: false
         type: string
       upload:
@@ -35,10 +46,47 @@ concurrency:
 env:
   FLUTTER_VERSION: '3.47.5'
   APPLE_TEAM_ID: U94L2UMT25
-  SIGNED: ${{ github.event_name == 'workflow_dispatch' }}
+  SIGNED: ${{ github.event_name != 'pull_request' }}
+  UPLOAD: ${{ github.event_name == 'workflow_run' || inputs.upload == true }}
 
 jobs:
+  plan:
+    # Runs for a pull request (dry run), on demand, or after CI passed on a push to main.
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.plan.outputs.sha }}
+      build: ${{ steps.plan.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+      - id: plan
+        run: |
+          tag=refs/tags/released/ios
+          if [ "$GITHUB_EVENT_NAME" != workflow_run ] || ! git rev-parse -q --verify "$tag" >/dev/null; then
+            build=true
+          elif git diff --quiet "$tag" HEAD -- apps/mobile packages ':(exclude)*.md'; then
+            build=false
+          else
+            build=true
+          fi
+          sha=$(git rev-parse HEAD)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          if [ "$build" = false ]; then
+            echo "### ${sha:0:7}: the app is unchanged since the last TestFlight build" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   testflight:
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    permissions:
+      contents: write # moves the released/ios tag after an upload
     runs-on: macos-latest
     timeout-minutes: 75
     defaults:
@@ -47,6 +95,8 @@ jobs:
         working-directory: apps/mobile
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
 
       - name: Show toolchain
         run: |
@@ -108,12 +158,17 @@ jobs:
       - name: Resolve version
         env:
           INPUT_BUILD_NUMBER: ${{ inputs.build_number }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
           version_line=$(grep -E '^version:' pubspec.yaml | head -1 | awk '{print $2}')
           build_name="${version_line%%+*}"
           build_number="${version_line#*+}"
           if [ -n "$INPUT_BUILD_NUMBER" ]; then
             build_number="$INPUT_BUILD_NUMBER"
+          elif [ "$SIGNED" = true ]; then
+            # One above the highest build App Store Connect has, never below +N.
+            build_number=$(node ../../scripts/asc-testflight.mjs next-build "$build_number")
           fi
           if ! [[ "$build_number" =~ ^[0-9]+$ ]]; then
             echo "::error::Build number '$build_number' must be a positive integer."
@@ -162,7 +217,7 @@ jobs:
           fi
           tail -5 "$RUNNER_TEMP/xcodebuild-archive.log"
           if [ "$SIGNED" != true ]; then
-            echo "Unsigned archive built. Signing and upload run only from **Run workflow**." >> "$GITHUB_STEP_SUMMARY"
+            echo "Unsigned archive built (pull request dry run)." >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Export and upload to App Store Connect
@@ -170,7 +225,7 @@ jobs:
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          DESTINATION: ${{ inputs.upload && 'upload' || 'export' }}
+          DESTINATION: ${{ env.UPLOAD == 'true' && 'upload' || 'export' }}
         run: |
           plist="$RUNNER_TEMP/ExportOptions.plist"
           cat > "$plist" <<PLIST
@@ -207,8 +262,25 @@ jobs:
             echo "Signed IPA exported, not uploaded: see the waybi-ios-ipa artifact." >> "$GITHUB_STEP_SUMMARY"
           fi
 
+      - name: Hand the build to the internal testers
+        if: env.SIGNED == 'true' && env.UPLOAD == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          node ../../scripts/asc-testflight.mjs ready "$BUILD_NUMBER"
+          echo "Processed and handed to the internal TestFlight testers." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Mark released
+        if: env.SIGNED == 'true' && env.UPLOAD == 'true'
+        env:
+          SHA: ${{ needs.plan.outputs.sha }}
+        run: |
+          git tag -f released/ios "$SHA"
+          git push -f origin refs/tags/released/ios
+
       - name: Keep signed IPA
-        if: env.SIGNED == 'true' && !inputs.upload
+        if: env.SIGNED == 'true' && env.UPLOAD != 'true'
         uses: actions/upload-artifact@v7
         with:
           name: waybi-ios-ipa

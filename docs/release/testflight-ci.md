@@ -8,7 +8,8 @@ in secrets.
 
 | Trigger | What it does |
 | --- | --- |
-| **Actions → iOS TestFlight → Run workflow** | Signed archive, then upload to TestFlight (or untick *upload* to only keep a signed IPA artifact for 7 days) |
+| **Merge to `main`** (after CI passes) | If `apps/mobile` or `packages` changed since the build tagged `released/ios`: signed archive, upload with the next free build number, then hand it to the internal testers. Merging is the release |
+| **Actions → iOS TestFlight → Run workflow** | The same, changed or not (or untick *upload* to only keep a signed IPA artifact for 7 days) |
 | Pull request that edits the workflow | Unsigned archive only, as a dry run. No secrets are used |
 
 ## One-time setup
@@ -38,17 +39,26 @@ in secrets.
 
 ## Each TestFlight build
 
+Nothing to do: merging to `main` uploads one when the app changed. The tag
+`released/ios` marks the commit of the last automatic upload, so a run that
+failed or was skipped (CI red) is caught up by the next merge. The build number
+is one above the highest build App Store Connect has for the app, and never
+below the `+N` in `apps/mobile/pubspec.yaml`, so `+N` no longer needs bumping.
+Raise the version name (`1.0.0` → `1.0.1`) once a version is released on the
+App Store, because Apple closes its build train.
+
+To build without a merge:
+
 ```powershell
-gh workflow run ios-testflight.yml -R yaohuangguan/Waybi -f build_number=50
+gh workflow run ios-testflight.yml -R yaohuangguan/Waybi            # next free number
+gh workflow run ios-testflight.yml -R yaohuangguan/Waybi -f build_number=60
 ```
 
-You can also start it from the Actions tab. If `build_number` is empty, the
-workflow uses the `+N` from `apps/mobile/pubspec.yaml` (`1.0.0+49` → version
-`1.0.0`, build `49`). Every upload of the same version needs a higher build
-number than the last one, so bump pubspec or pass a number. Processing usually
-takes 5–30 minutes before the build appears in TestFlight. Internal testers can
-use it right away. External groups need Beta App Review: see
-[testflight-review-notes.md](testflight-review-notes.md).
+Processing usually takes 5–30 minutes; the workflow waits for it, answers
+export compliance and adds the build to internal groups that do not already get
+every build (`scripts/asc-testflight.mjs`). Uploading a build does not change
+which build is attached to an App Store version. External groups need Beta App
+Review: see [testflight-review-notes.md](testflight-review-notes.md).
 
 ## Public testing (Beta App Review)
 

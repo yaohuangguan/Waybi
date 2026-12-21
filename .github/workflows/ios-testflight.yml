@@ -194,13 +194,17 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
           set -o pipefail
+          # The archive is never signed here: signing it needs an iOS development
+          # certificate and profile, which a fresh runner cannot always get
+          # ("No profiles for 'co.waybi.ios'"). The export below signs the app
+          # and its extensions with Apple's cloud-managed distribution
+          # certificate, the same way builds are made on the Mac mini.
+          signing=(CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="")
           if [ "$SIGNED" = true ]; then
-            signing=(-allowProvisioningUpdates
+            signing+=(-allowProvisioningUpdates
               -authenticationKeyPath "$ASC_KEY_PATH"
               -authenticationKeyID "$ASC_KEY_ID"
               -authenticationKeyIssuerID "$ASC_ISSUER_ID")
-          else
-            signing=(CODE_SIGNING_ALLOWED=NO)
           fi
           if ! xcodebuild archive \
             -workspace ios/Runner.xcworkspace \

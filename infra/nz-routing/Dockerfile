@@ -1,4 +1,4 @@
-FROM ghcr.io/valhalla/valhalla-scripted:3.9.1@sha256:6238809f9dc3057743d70a20efd3911ec38e458bfa13a0601909b58f68dfd956
+FROM ghcr.io/valhalla/valhalla-scripted:3.9.3@sha256:d438516425e785442562852d2f38d048478b6895bb15850491b81332f85bc4be
 # An immutable, prebuilt graph. Never download or rebuild NZ on a navigation
 # request or container wakeup. prepare-artifact.mjs verifies the input first.
 COPY artifact/ /data/
